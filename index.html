@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d5b88">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>현장 손상 기록</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>현장 손상 기록</h1>
+    <span id="net" class="chip">오프라인 저장</span>
+  </div>
+  <label class="field slim"><span>시설물</span>
+    <select id="fac"></select>
+  </label>
+</header>
+
+<main>
+  <section id="tab-input" class="tab">
+    <div class="photo-box">
+      <img id="preview" alt="" hidden>
+      <div id="photo-empty">사진이 없습니다</div>
+      <label class="btn primary cam">사진 촬영<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+    </div>
+    <p class="meta"><span class="mono" id="no-label"></span> · <span class="mono" id="when-label"></span></p>
+
+    <div class="grid2">
+      <label class="field"><span>부재</span><select id="member"></select></label>
+      <label class="field"><span>경간</span><select id="span"></select></label>
+    </div>
+    <label class="field"><span>세부 위치</span><input id="detail" type="text" placeholder="예: G2 하면 중앙"></label>
+
+    <div class="field"><span>손상종류</span><div id="kinds" class="chips"></div></div>
+
+    <div class="grid3">
+      <label class="field"><span>균열폭 (㎜)</span><input id="cw" class="mono" type="text" inputmode="decimal" placeholder="0.3"></label>
+      <label class="field"><span>길이 (m)</span><input id="len" class="mono" type="text" inputmode="decimal" placeholder="1.2"></label>
+      <label class="field"><span>면적 (m²)</span><input id="area" class="mono" type="text" inputmode="decimal" placeholder="0.5"></label>
+    </div>
+
+    <div class="field"><span>신규/기존</span>
+      <div class="seg" id="isnew"><button type="button" data-v="신규">신규</button><button type="button" data-v="기존">기존</button></div>
+    </div>
+    <label class="field" id="prev-wrap" hidden><span>전차 사진번호</span><input id="prev" class="mono" type="text" inputmode="numeric" placeholder="전차보고서에 적은 번호"></label>
+
+    <ul id="warn" class="warn"></ul>
+    <div class="actions">
+      <button id="save" class="btn primary big" type="button">저장</button>
+      <button id="cancel-edit" class="btn" type="button" hidden>수정 취소</button>
+      <button id="del" class="btn" type="button" hidden>삭제</button>
+    </div>
+  </section>
+
+  <section id="tab-list" class="tab" hidden>
+    <div id="summary" class="summary"></div>
+    <ul id="list" class="list"></ul>
+    <div class="actions col">
+      <button id="export" class="btn primary big" type="button">내보내기 (엑셀 + 사진)</button>
+      <button id="share" class="btn" type="button" hidden>공유로 보내기</button>
+      <p class="hint">내보낸 기록은 지워지지 않습니다. 가져오기 검증이 끝난 뒤에 정리하세요.</p>
+    </div>
+  </section>
+
+  <section id="tab-set" class="tab" hidden>
+    <div class="panel">
+      <h2>시설물·항목 목록</h2>
+      <p id="cfg-info" class="hint"></p>
+      <label class="btn">목록 파일 불러오기<input id="cfg-file" type="file" accept=".json,application/json" hidden></label>
+      <p class="hint">가져오기 프로그램이 쓰는 가져오기설정.json과 같은 파일입니다. 한 곳만 고치면 어플과 검증이 함께 바뀝니다.</p>
+    </div>
+    <div class="panel">
+      <h2>사진</h2>
+      <label class="check"><input id="overlay" type="checkbox"> 내보낼 때 사진에 구조물·부재·경간·날짜 표시</label>
+      <label class="field"><span>사진번호 시작 (이 시설물)</span><input id="start" class="mono" type="text" inputmode="numeric"></label>
+    </div>
+    <div class="panel">
+      <h2>저장 상태</h2>
+      <p id="store-info" class="hint"></p>
+    </div>
+    <p class="hint">어플 판 <span id="ver" class="mono"></span></p>
+  </section>
+</main>
+
+<nav class="bar">
+  <button data-tab="input" class="on" type="button">기록</button>
+  <button data-tab="list" type="button">목록 <span id="count" class="mono"></span></button>
+  <button data-tab="set" type="button">설정</button>
+</nav>
+
+<script src="lib/zip.js"></script>
+<script src="lib/xlsx.js"></script>
+<script src="lib/model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

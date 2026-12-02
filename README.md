@@ -1,0 +1,17 @@
+# ldw4142 — 현장 손상 기록 (폰 어플) + 가져오기 도구
+
+배포 주소: https://ldw4142.vercel.app/ (맨 위 파일이 그대로 배포됩니다)
+
+## 구성
+- `index.html`, `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`, `lib/`, 아이콘, `config.sample.json` — 폰 어플(PWA). 서버·계정 없이 폰에 저장.
+- `tools/가져오기/` — PC용. 어플이 내보낸 zip(엑셀+사진)을 검증해 작성기 04 금회 현장조사 칸 형태로 정리.
+- `test/e2e.py` — 헤드리스 크롬으로 어플을 조작하고 내보내기→가져오기까지 확인 (playwright, Pillow, openpyxl 필요).
+- `.vercelignore` — `tools`, `test`는 배포하지 않음.
+
+## 규칙
+- **회사 내부자료·실제 시설물 목록·점검표 항목은 이 저장소에 올리지 않습니다.** 실제 목록은 폰의 설정 탭에서 `가져오기설정.json`을 불러옵니다. `config.sample.json`은 예시입니다.
+- 어플을 고쳐 올릴 때는 `sw.js`의 `V = 'field-v1'`을 올려야 폰이 새 판을 받습니다.
+- 고친 뒤에는 `python test/e2e.py`, 가져오기를 고쳤으면 `python tools/가져오기/시험.py`를 통과시킵니다.
+
+## 폰에서 쓰는 법
+인터넷이 될 때 주소를 한 번 열고 "홈 화면에 추가". 이후 오프라인으로 동작합니다. 현장 후 바로 [내보내기]로 zip을 받으세요(브라우저가 공간 부족 시 지울 수 있음).

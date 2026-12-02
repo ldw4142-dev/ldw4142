@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+가져오기결과/
+.DS_Store
