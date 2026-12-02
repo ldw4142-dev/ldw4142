@@ -6,6 +6,7 @@
 - `index.html`, `home.js`, `home.css`, `tiles.json` — 작업대(첫 화면). 새 프로그램은 `tiles.json`에 추가.
 - `field/` — ① 현장 손상기록(폰 어플, PWA)
 - `nde/` — ② 비파괴 · 수량산출 (규칙은 `nde/rules/*.json`)
+- `log/` — ② 비파괴 · 데이터 정리 (수량산출 결과에 맞춰 위치·값 기록, 엑셀 내보내기)
 - `lib/` — 공용(zip·xlsx)
 - `sw.js`(맨 위) — 예전에 맨 위에 설치된 현장 어플 서비스워커를 정리하는 용도. 지우지 말 것.
 

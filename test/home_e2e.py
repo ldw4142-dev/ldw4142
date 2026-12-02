@@ -23,7 +23,7 @@ with sync_playwright() as p:
     assert pg.url.endswith("/nde/")
     pg.click('a.back'); pg.wait_for_selector(".tile")
     assert pg.url.rstrip("/") == base
-    assert pg.locator('.sublist .soon:has-text("데이터 정리")').count() == 1
+    assert pg.locator('.sublist a:has-text("데이터 정리")').count() == 1
     b.close()
 assert not errs, errs
 print("작업대 e2e 통과")

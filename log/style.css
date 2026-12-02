@@ -1,0 +1,13 @@
+.sum{margin-top:10px;font-size:14px}.sum b{color:var(--ok)}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.grp h3{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.grp .part{font-size:12px;color:var(--mut);font-weight:400}
+.cnt{font-weight:800;white-space:nowrap}.cnt.done{color:var(--ok)}.cnt.warn{color:var(--warn)}
+.ent{display:grid;gap:6px;align-items:center;margin-top:6px}
+.ent.k-pos{grid-template-columns:28px 1fr 30px}
+.ent.k-id{grid-template-columns:28px 80px 1fr 30px}
+.ent.k-val{grid-template-columns:28px 1fr 90px 30px}
+.ent .n{font-size:12px;color:var(--mut);text-align:center}
+.ent button{border:0;background:none;color:#9aa3b2;font-size:18px}
+.add{margin-top:8px;border:1px dashed var(--line);background:#fff;border-radius:10px;padding:8px;width:100%;color:var(--mut)}
+.note{font-size:12px;color:var(--warn);margin-top:6px}
