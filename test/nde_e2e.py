@@ -41,6 +41,21 @@ with sync_playwright() as p:
     pg.wait_for_function("[...document.querySelectorAll('.final')].some(e=>e.textContent.includes('과업지시서'))", timeout=4000)
     txt = item.locator(".final").inner_text()
     assert txt.strip().startswith("20") and "과업지시서" in txt, txt
+    # 근거 보기: 세부지침 숫자를 누르면 근거, 과업지시서는 값이 있을 때만, 없는 자료는 눌러도 열리지 않음
+    rid = item.get_attribute("data-id")
+    item.locator('[data-src="plan"]').click()
+    assert not item.locator(f'[data-bsec="{rid}plan"]').is_visible()
+    item.locator(f'[data-guide="{rid}"]').click()
+    assert item.locator(f'[data-bsec="{rid}guide"]').is_visible()
+    assert "정밀안전진단 기본과업" in item.locator(f'[data-bsec="{rid}guide"]').inner_text()
+    assert "쪽" in item.locator(f'[data-bsec="{rid}guide"]').inner_text()
+    item.locator('[data-src="task"]').click()
+    assert item.locator(f'[data-bsec="{rid}task"]').is_visible() and not item.locator(f'[data-bsec="{rid}guide"]').is_visible()
+    item.locator(f'[data-bsec="{rid}task"] textarea').fill("과업지시서 p.12 비파괴시험")
+    # 개략도
+    assert pg.locator("#fig svg").count() == 1
+    fig = pg.locator("#fig svg").text_content()
+    assert "상부구조" in fig and "하부구조" in fig and "반발경도 20" in fig and "반발경도 8" in fig, fig
     # 지침이 정하지 않은 항목은 비어 있음
     crack = pg.locator('.item:has-text("균열깊이 조사")').first
     assert "입력 필요" in crack.locator(".final").inner_text() or "수량" in crack.locator(".final").inner_text()
@@ -62,6 +77,7 @@ with sync_playwright() as p:
     assert "학야교" in s1 and "S14터널" in s1 and "반발경도시험" in s1 and "정밀안전진단" in s1
     assert "콘크리트(RC) 구조로 해석" in s2, "PSC 선택 기록 없음"
     assert "세부지침" in s1 and "쪽" in s1
+    assert "과업지시서 p.12 비파괴시험" in s1, "과업지시서 근거 메모가 엑셀에 없음"
     # 새로 고침해도 남음
     pg.reload(); pg.wait_for_selector("#tabs button")
     assert pg.locator("#tabs button").count() == 2

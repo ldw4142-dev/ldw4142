@@ -126,9 +126,9 @@ t('기준 미등록 시설물·구조형식은 계산하지 않음', () => {
 t('엑셀 시트: 열 수·근거·선택 기록', () => {
   const p = { name: 'x', structures: [{ name: 'A교', facility: '교량', struct: 'PSC교', level: '진단', inputs: { L: 300, spans: 3, n_sub50: 8 }, choices: { psc_view: 'girder_top' } }] };
   const sh = NDE.toSheets(data, p, NDE.compute);
-  assert.strictEqual(sh[0].rows[0].length, 18);
+  assert.strictEqual(sh[0].rows[0].length, 21);
   assert(sh[0].rows.length > 5);
-  assert(sh[0].rows.slice(1).every((r) => r.length === 18 || r.length === 5));
+  assert(sh[0].rows.slice(1).every((r) => r.length === 21 || r.length === 5));
   assert(sh[1].rows.some((r) => String(r[2]).includes('콘크리트(RC) 구조로 해석')));
   const xl = require('../lib/xlsx.js').xlsx(sh);
   assert(xl.length > 500);

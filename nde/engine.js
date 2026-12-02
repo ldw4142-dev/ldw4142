@@ -88,6 +88,7 @@
       rows.push({
         id: r.id, test: r.test, part: r.part, task: r.task, level: r.level,
         guide: g.v, expr: g.e, need: g.need.map((k) => varLabel(fac, k)), vals, final, finalSrc,
+        srcNotes: { task: o.taskNote || '', plan: o.planNote || '', bill: o.billNote || '' },
         missing: Object.keys(SRC).filter((k) => !isNum(vals[k])).map((k) => SRC[k]),
         cite: r.cite, notes
       });
@@ -107,7 +108,7 @@
 
   /* 엑셀 시트 내용을 만듭니다. project: {name, structures:[{name,...}], settings} */
   function toSheets(data, project, computeFn) {
-    const head = ['구조물', '시설물', '구조형식', '점검구분', '시험 종류', '과업구분', '위치', '최종 수량', '채택 근거', '세부지침 수량', '과업지시서', '과업수행계획서', '설계내역서', '없는 자료', '산식', '근거(파일/표/쪽)', '지침 원문 구절', '비고'];
+    const head = ['구조물', '시설물', '구조형식', '점검구분', '시험 종류', '과업구분', '위치', '최종 수량', '채택 근거', '세부지침 수량', '과업지시서', '과업수행계획서', '설계내역서', '과업지시서 근거', '과업수행계획서 근거', '설계내역서 근거', '없는 자료', '산식', '근거(파일/표/쪽)', '지침 원문 구절', '비고'];
     const rows = [head];
     const opt = [['구조물', '선택 항목', '선택 내용']];
     (project.structures || []).forEach((s) => {
@@ -119,7 +120,7 @@
         const sel = r.task === '선택' && r.final === null;
         rows.push([s.name, s.facility, sd ? sd.label : s.struct, '정밀안전' + s.level, r.test, r.task + '과업', r.part,
           r.final, r.final === null ? (r.need.length ? '입력 필요: ' + r.need.join(', ') : '입력 필요') : r.finalSrc.join(' / '),
-          r.guide, r.vals.task, r.vals.plan, r.vals.bill, r.missing.join(', ') || '없음', r.expr,
+          r.guide, r.vals.task, r.vals.plan, r.vals.bill, r.srcNotes.task, r.srcNotes.plan, r.srcNotes.bill, r.missing.join(', ') || '없음', r.expr,
           `${r.cite.file} / ${r.cite.table} / ${pageText(r.cite)}`, (r.cite.quotes || []).join(' ; '), r.notes.join(' ')]);
         void sel;
       });

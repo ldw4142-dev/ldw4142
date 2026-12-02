@@ -72,6 +72,7 @@
         c.options.map((o) => h('label', {}, h('input', { type: 'radio', name: s.id + c.key, checked: s.choices[c.key] === o.v, onchange: () => { s.choices[c.key] = o.v; save(); refresh(false); } }), o.label)),
         h('div', { class: 'small muted' }, c.note)));
     });
+    box.append(h('div', { id: 'fig', class: 'fig' }));
     box.append(h('div', { id: 'res' }));
     box.append(h('div', { id: 'sum' }));
     box.append(delBtn(s));
@@ -79,9 +80,16 @@
   }
   const delBtn = (s) => h('button', { class: 'ghost', style: 'margin-top:10px', onclick: () => { if (!confirm(`‘${s.name}’을(를) 목록에서 지울까요?`)) return; state.structures = state.structures.filter((x) => x.id !== s.id); state.active = state.structures.length ? state.structures[0].id : null; save(); renderTabs(); renderDetail(); } }, '이 구조물 지우기');
 
+  const SRCS = [['guide', '세부지침'], ['task', '과업지시서'], ['plan', '수행계획서'], ['bill', '설계내역서']];
+  let lastRes = null;
+  const guideOf = (id) => { const x = lastRes && lastRes.rows.find((q) => q.id === id); return x ? x.guide : null; };
+  const open = {};   // 항목별로 지금 펼친 근거 (화면 상태)
+  const hasVal = (o, k) => o[k] !== undefined && o[k] !== null && o[k] !== '';
+
   function refresh() {
     const s = cur(); if (!s || !$('res')) return;
     const res = NDE.compute(data, s, state.settings);
+    lastRes = res;
     const ids = res.rows.map((r) => r.id).join(',');
     if (ids === lastIds) { paint(res); return; }   // 줄 구성이 같으면 화면을 다시 만들지 않음(입력 중 포커스 유지)
     lastIds = ids; const box = $('res'); box.replaceChildren();
@@ -90,38 +98,130 @@
     box.append(h('h3', {}, `시험 항목 ${res.rows.length}건 `, sel ? h('span', { class: 'tag sel' }, `선택과업 ${sel}건`) : ''));
     res.rows.forEach((r) => {
       const o = s.over[r.id] || (s.over[r.id] = {});
-      const inp = (k) => h('input', { type: 'number', inputmode: 'decimal', min: '0', placeholder: '없음', value: o[k] ?? '', oninput: (e) => { o[k] = e.target.value === '' ? undefined : Number(e.target.value); save(); refresh(true); } });
+      const inp = (k) => h('input', { type: 'number', inputmode: 'decimal', min: '0', placeholder: '없음', value: o[k] ?? '', oninput: (e) => { o[k] = e.target.value === '' ? undefined : Number(e.target.value); save(); refresh(); } });
+      const lab = (k, t) => h('button', { class: 'srcbtn', 'data-src': k, 'data-row': r.id, onclick: () => { if (!(k === 'guide' ? guideOf(r.id) !== null : hasVal(o, k))) return; open[r.id] = open[r.id] === k ? null : k; refresh(); } }, t);
+      const note = (k) => h('div', { class: 'bsec', 'data-bsec': r.id + k, hidden: true },
+        h('div', { class: 'bt' }, `${NDE.SRC[k]} 수량 `, h('b', { 'data-bval': r.id + k })),
+        h('label', {}, '근거 (문서명·쪽·항목)', h('textarea', { rows: '2', placeholder: `예: ${NDE.SRC[k]} p.12 비파괴시험 항목`, oninput: (e) => { o[k + 'Note'] = e.target.value; save(); } }, o[k + 'Note'] || '')));
       box.append(h('div', { class: 'item', 'data-id': r.id },
         h('div', { class: 'top' },
           h('div', {}, h('span', { class: 'name' }, r.test), h('span', { class: 'tag ' + (r.task === '선택' ? 'sel' : '') }, r.task + '과업'), h('div', { class: 'part' }, r.part)),
           h('div', { class: 'final', 'data-final': r.id })),
         h('div', { class: 'srcs' },
-          h('div', {}, h('span', {}, '세부지침'), h('b', { 'data-guide': r.id })),
-          h('div', {}, h('span', {}, '과업지시서'), inp('task')), h('div', {}, h('span', {}, '수행계획서'), inp('plan')), h('div', {}, h('span', {}, '설계내역서'), inp('bill'))),
-        h('details', {}, h('summary', {}, '근거·산식'),
-          h('p', { 'data-expr': r.id }),
-          h('p', {}, `${r.cite.file} / ${r.cite.table} / ${NDE.pageText(r.cite)}`),
-          h('p', {}, '지침 원문: ' + r.cite.quotes.join(' ; ')),
-          h('p', { 'data-notes': r.id }))));
+          h('div', {}, lab('guide', '세부지침'), h('b', { 'data-guide': r.id, class: 'gv', onclick: () => { if (guideOf(r.id) !== null) { open[r.id] = open[r.id] === 'guide' ? null : 'guide'; refresh(); } } })),
+          h('div', {}, lab('task', '과업지시서'), inp('task')), h('div', {}, lab('plan', '수행계획서'), inp('plan')), h('div', {}, lab('bill', '설계내역서'), inp('bill'))),
+        h('div', { class: 'basis', 'data-basis': r.id },
+          h('div', { class: 'bsec', 'data-bsec': r.id + 'guide', hidden: true },
+            h('div', { class: 'bt' }, '세부지침 수량 ', h('b', { 'data-bval': r.id + 'guide' })),
+            h('p', { 'data-expr': r.id }),
+            h('p', {}, `${r.cite.file} / ${r.cite.table} / ${NDE.pageText(r.cite)}`),
+            h('p', {}, '지침 원문: ' + r.cite.quotes.join(' ; ')),
+            h('p', { 'data-notes': r.id })),
+          note('task'), note('plan'), note('bill'))));
     });
     paint(res);
   }
 
   function paint(res) {
+    const s = cur();
     res.rows.forEach((r) => {
       const f = document.querySelector(`[data-final="${r.id}"]`); if (!f) return;
+      const o = s.over[r.id] || {};
       f.className = 'final' + (r.final === null ? ' none' : '');
       f.replaceChildren(r.final === null ? (r.need.length ? '입력 필요: ' + r.need.join(', ') : '수량 입력 필요') : String(r.final),
         r.final === null ? '' : h('small', {}, r.finalSrc.join(' · ')));
-      document.querySelector(`[data-guide="${r.id}"]`).textContent = r.guide === null ? '—' : r.guide;
+      const gv = document.querySelector(`[data-guide="${r.id}"]`); gv.textContent = r.guide === null ? '—' : r.guide;
+      gv.classList.toggle('tap', r.guide !== null);
       document.querySelector(`[data-notes="${r.id}"]`).textContent = r.notes.length ? '비고: ' + r.notes.join(' ') : '';
       document.querySelector(`[data-expr="${r.id}"]`).textContent = '산식: ' + r.expr + (r.guide === null ? '' : ' = ' + r.guide);
+      // 근거 펼침: 자료가 있는 것만 누를 수 있고, 값이 지워지면 닫힘
+      const have = { guide: r.guide !== null, task: hasVal(o, 'task'), plan: hasVal(o, 'plan'), bill: hasVal(o, 'bill') };
+      if (open[r.id] && !have[open[r.id]]) open[r.id] = null;
+      SRCS.forEach(([k]) => {
+        const sec = document.querySelector(`[data-bsec="${r.id}${k}"]`); if (sec) sec.hidden = open[r.id] !== k;
+        const bv = document.querySelector(`[data-bval="${r.id}${k}"]`); if (bv) bv.textContent = k === 'guide' ? r.guide : o[k];
+        const btn = document.querySelector(`[data-row="${r.id}"][data-src="${k}"]`);
+        if (btn) { btn.classList.toggle('on', open[r.id] === k); btn.classList.toggle('dim', !have[k]); btn.textContent = NDE.SRC[k] + (have[k] ? (open[r.id] === k ? ' ▴' : ' ▾') : ''); }
+      });
     });
     const sum = $('sum'); sum.replaceChildren();
+    drawFigure(res);
     if (!res.totals.length) return;
     sum.append(h('h3', {}, '시험 종류별 합계'));
     sum.append(h('table', { class: 'sum' }, h('tr', {}, h('th', {}, '시험'), h('th', {}, '구분'), h('th', {}, '합계')),
       res.totals.map((t) => h('tr', {}, h('td', {}, t.test), h('td', {}, t.task), h('td', {}, t.total === null ? '입력 필요' : t.total)))));
+  }
+
+  /* ---------- 교량 개략도: 상부구조·하부구조 수량 ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) { const e = document.createElementNS(NS, tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; return e; }
+  const SHORT = { '반발경도시험': '반발경도', '초음파 전달속도시험': '초음파', '철근탐사시험': '철근탐사', '탄산화 깊이 측정': '탄산화', '염화물함유량시험': '염화물', '염화물 함유량시험': '염화물', '균열깊이 조사': '균열깊이', '강재용접부 초음파탐상시험': '용접부UT', '코어채취': '코어', '철근부식도시험': '철근부식도' };
+  function lines(items, max) { // 칩 글자를 폭에 맞게 줄바꿈
+    const out = []; let cur = '';
+    items.forEach((t) => { const nx = cur ? cur + '  ·  ' + t : t; if (nx.length > max && cur) { out.push(cur); cur = t; } else cur = nx; });
+    if (cur) out.push(cur); return out;
+  }
+  function drawFigure(res) {
+    const box = $('fig'); if (!box) return; box.replaceChildren();
+    const s = cur(); if (!s || s.facility !== '교량' || !res.registered) return;
+    const group = (pat) => res.rows.filter((r) => pat(r.part) && r.task === '기본');
+    const val = (r) => (r.final === null ? '—' : r.final);
+    const isUp = (p) => p.startsWith('상부구조'), isLo = (p) => p.startsWith('하부구조');
+    const up = group(isUp), lo = group(isLo), all = group((p) => !isUp(p) && !isLo(p));
+    const chips = (rows) => rows.map((r) => `${SHORT[r.test] || r.test} ${val(r)}`);
+    const n = Math.min(Math.max(parseInt(s.inputs.spans) || 3, 1), 8);
+    const W = 360, x0 = 40, x1 = 320, sw = (x1 - x0) / n;
+    const upL = lines(chips(up), 34), loL = lines(chips(lo), 34), alL = lines(chips(all), 40);
+    let y = 8; const parts = [];
+    const topH = 22 + upL.length * 15; const deckY = y + topH + 26;
+    const gY = deckY + 78;                              // 지반선
+    const loY = gY + 36, loH = 22 + loL.length * 15;
+    const alY = loY + loH + 10, alH = 22 + alL.length * 15;
+    const H = alY + alH + 36;
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': '교량 개략도' });
+    const UP = '#1f5fbf', LO = '#c26a00';
+    // 상부 박스
+    svg.append(sv('rect', { x: 8, y, width: W - 16, height: topH, rx: 8, fill: '#e8f0fd', stroke: UP }));
+    svg.append(sv('text', { x: 16, y: y + 16, 'font-size': 12, 'font-weight': 700, fill: UP }, '상부구조 (바닥판·거더)'));
+    upL.forEach((t, i) => svg.append(sv('text', { x: 16, y: y + 33 + i * 15, 'font-size': 12, fill: '#1d2430' }, t)));
+    if (!upL.length) svg.append(sv('text', { x: 16, y: y + 33, 'font-size': 12, fill: '#6b7585' }, '해당 기준 없음'));
+    // 지반
+    svg.append(sv('rect', { x: 0, y: gY, width: W, height: 14, fill: '#e3dccb' }));
+    svg.append(sv('line', { x1: 0, y1: gY, x2: W, y2: gY, stroke: '#8a7f68', 'stroke-width': 1.5 }));
+    // 하부구조: 교대·교각
+    const pos = []; for (let i = 0; i <= n; i++) pos.push(x0 + i * sw);
+    pos.forEach((px, i) => {
+      const ab = i === 0 || i === n; const w = ab ? 16 : 12;
+      svg.append(sv('rect', { x: px - w / 2, y: deckY + 24, width: w, height: gY - deckY - 24, fill: '#f6dfc2', stroke: LO, 'stroke-width': 1.5 }));
+      svg.append(sv('rect', { x: px - w / 2 - 6, y: gY - 5, width: w + 12, height: 9, fill: '#f0cf9f', stroke: LO }));
+      svg.append(sv('text', { x: px, y: gY + 26, 'font-size': 10, 'text-anchor': 'middle', fill: LO }, ab ? (i === 0 ? 'A1' : 'A2') : 'P' + i));
+    });
+    // 거더·바닥판
+    svg.append(sv('rect', { x: x0 - 8, y: deckY + 8, width: x1 - x0 + 16, height: 16, fill: '#b9d0f5', stroke: UP }));
+    svg.append(sv('rect', { x: x0 - 8, y: deckY, width: x1 - x0 + 16, height: 8, fill: UP }));
+    for (let i = 0; i < n; i++) svg.append(sv('text', { x: x0 + i * sw + sw / 2, y: deckY + 20, 'font-size': 9, 'text-anchor': 'middle', fill: '#14233b' }, (i + 1) + '경간'));
+    // 점: 반발경도 개소 (위치는 예시)
+    const upRB = up.find((r) => r.test === '반발경도시험'), loRB = lo.find((r) => r.test === '반발경도시험');
+    const kU = upRB && upRB.final ? upRB.final : 0;
+    for (let i = 0; i < Math.min(kU, 40); i++) svg.append(sv('circle', { cx: x0 - 4 + (x1 - x0 + 8) * ((i + 0.5) / Math.min(kU, 40)), cy: deckY - 6, r: 3, fill: UP }));
+    if (kU > 40) svg.append(sv('text', { x: x1 + 10, y: deckY - 3, 'font-size': 9, fill: UP }, '+' + (kU - 40)));
+    const kL = loRB && loRB.final ? loRB.final : 0; const cnt = pos.map(() => 0);
+    for (let i = 0; i < kL; i++) cnt[i % pos.length]++;
+    pos.forEach((px, i) => { for (let j = 0; j < Math.min(cnt[i], 5); j++) svg.append(sv('circle', { cx: px, cy: gY - 12 - j * 9, r: 3, fill: LO }));
+      if (cnt[i] > 5) svg.append(sv('text', { x: px + 9, y: gY - 14, 'font-size': 9, fill: LO }, '×' + cnt[i])); });
+    // 하부 박스
+    svg.append(sv('rect', { x: 8, y: loY, width: W - 16, height: loH, rx: 8, fill: '#fff4e4', stroke: LO }));
+    svg.append(sv('text', { x: 16, y: loY + 16, 'font-size': 12, 'font-weight': 700, fill: LO }, '하부구조 (교대·교각)'));
+    loL.forEach((t, i) => svg.append(sv('text', { x: 16, y: loY + 33 + i * 15, 'font-size': 12, fill: '#1d2430' }, t)));
+    if (!loL.length) svg.append(sv('text', { x: 16, y: loY + 33, 'font-size': 12, fill: '#6b7585' }, '해당 기준 없음'));
+    if (alL.length) {
+      svg.append(sv('rect', { x: 8, y: alY, width: W - 16, height: alH, rx: 8, fill: '#f1f3f6', stroke: '#8a94a6' }));
+      svg.append(sv('text', { x: 16, y: alY + 16, 'font-size': 12, 'font-weight': 700, fill: '#4a566b' }, '교량 전체'));
+      alL.forEach((t, i) => svg.append(sv('text', { x: 16, y: alY + 33 + i * 15, 'font-size': 12, fill: '#1d2430' }, t)));
+    }
+    svg.append(sv('text', { x: 8, y: H - 20, 'font-size': 9.5, fill: '#6b7585' }, '● 반발경도 개소 (점 위치는 개략 예시, 실제 위치는 현장에서 결정)'));
+    svg.append(sv('text', { x: 8, y: H - 7, 'font-size': 9.5, fill: '#6b7585' }, '숫자는 최종 채택 수량(4개 자료 중 최대), — 는 입력 필요'));
+    box.append(h('h3', {}, '교량 개략도'), svg);
   }
 
   function exportXlsx() {
