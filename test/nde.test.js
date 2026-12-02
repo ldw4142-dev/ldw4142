@@ -91,6 +91,42 @@ t('하수처리장·배수펌프장: 시설물 수 곱, 최소값, 반올림', (
   assert.strictEqual(row(p, '반발경도시험').guide, 3); // 최소 3개소
 });
 
+
+t('라멘식 하부구조: 교대·교각 개소수 대신 경간수 기준', () => {
+  const mk = (sub) => ({ facility: '교량', struct: 'RC교', level: '진단', inputs: { L: 300, spans: 3, n_sub50: 8, sub_type: sub }, choices: {} });
+  const a = NDE.compute(data, mk('일반')), b = NDE.compute(data, mk('라멘식'));
+  assert.strictEqual(row(a, '반발경도시험', '하부').guide, 8);
+  assert.strictEqual(row(b, '반발경도시험', '하부').guide, 6);       // max(⌈300/50⌉=6, 경간수 3)
+  assert(row(b, '반발경도시험', '하부').notes.join(' ').includes('경간수'));
+  const c = mk('라멘식'); c.inputs.spans = 9;
+  assert.strictEqual(row(NDE.compute(data, c), '철근탐사시험', '하부').guide, 9);
+  const d = mk(undefined); delete d.inputs.sub_type;                  // 예전 저장값은 '일반'으로 처리
+  assert.strictEqual(row(NDE.compute(data, d), '반발경도시험', '하부').guide, 8);
+});
+
+t('연장별 조정비: 기본은 미적용, 켜면 300m 이상에서만 비율 적용(올림)', () => {
+  const mk = (extra) => ({ facility: '교량', struct: '강합성교', level: '진단', inputs: Object.assign({ L: 600, spans: 4, girders: 3, n_sub50: 8, girder_type: '플레이트거더' }, extra), choices: {} });
+  const off = NDE.compute(data, mk({}));
+  assert.strictEqual(row(off, '강재용접부 초음파탐상시험').guide, 12);
+  assert.strictEqual(row(off, '반발경도시험', '상부').guide, 12);
+  const sp = NDE.compute(data, mk({ adj_on: true, adj_ratio: '80' }));   // 경간·거더당 항목만
+  assert.strictEqual(row(sp, '강재용접부 초음파탐상시험').guide, 10);       // ⌈12×0.8⌉
+  assert.strictEqual(row(sp, '반발경도시험', '상부').guide, 12);            // 연장 50m당은 그대로
+  assert(row(sp, '강재용접부 초음파탐상시험').notes.join(' ').includes('연장별 조정비 80%'));
+  const al = NDE.compute(data, mk({ adj_on: true, adj_ratio: '60', adj_scope: 'all' }));
+  assert.strictEqual(row(al, '반발경도시험', '상부').guide, 8);            // ⌈12×0.6⌉
+  assert.strictEqual(row(al, '반발경도시험', '하부').guide, 8);            // max(⌈⌈12⌉×0.6⌉=8, 8)
+  assert.strictEqual(row(al, '탄산화 깊이 측정').guide, 6);                // 경간수 기준 항목은 조정 대상 아님
+  const short = NDE.compute(data, mk({ L: 250, adj_on: true, adj_ratio: '40', adj_scope: 'all' }));
+  assert.strictEqual(row(short, '반발경도시험', '상부').guide, 5);          // 300m 미만은 적용 안 함
+  const cc = NDE.compute(data, mk({ adj_on: true, adj_ratio: '80', adj_scope: 'all' }));
+  const lo = row(cc, '반발경도시험', '하부'); assert.strictEqual(lo.guide, 10);   // max(⌈12×0.8⌉=10, 8)
+  assert(lo.expr.includes('[조정비]'));
+  // 점검(정밀안전점검) 기본과업에도 같은 규정이 적용됨
+  const pj = NDE.compute(data, Object.assign(mk({ adj_on: true, adj_ratio: '80', adj_scope: 'all' }), { level: '점검' }));
+  assert.strictEqual(row(pj, '반발경도시험', '상부').guide, 10);
+});
+
 t('네 자료 중 가장 큰 값 채택, 없는 자료 표시', () => {
   const s = { facility: '터널', struct: 'tunnel', level: '점검', inputs: { L: 900 }, choices: {} };
   const r0 = row(NDE.compute(data, s), '반발경도시험');

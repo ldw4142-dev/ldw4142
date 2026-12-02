@@ -56,6 +56,19 @@ with sync_playwright() as p:
     assert pg.locator("#fig svg").count() == 1
     fig = pg.locator("#fig svg").text_content()
     assert "상부구조" in fig and "하부구조" in fig and "반발경도 20" in fig and "반발경도 8" in fig, fig
+    # 연장별 조정비: 기본 해제, 켜면 비율 선택 칸이 나타남
+    assert pg.locator('label:has-text("조정비") select').count() == 0
+    pg.locator('label:has-text("연장별 조정비 적용") input').check()
+    pg.wait_for_selector('label:has-text("조정 적용 항목") select')
+    pg.select_option('label:has-text("조정 적용 항목") select', "all")
+    pg.wait_for_function("document.querySelector('[data-guide]') !== null")
+    pg.wait_for_function("[...document.querySelectorAll('b.gv')].some(e=>e.textContent.trim()==='10')", timeout=4000)   # ⌈12×0.8⌉
+    pg.locator('label:has-text("연장별 조정비 적용") input').uncheck()
+    pg.wait_for_function("[...document.querySelectorAll('b.gv')].some(e=>e.textContent.trim()==='12')", timeout=4000)
+    # 라멘식 하부구조
+    pg.select_option('label:has-text("하부구조 형식") select', "라멘식")
+    pg.wait_for_function("[...document.querySelectorAll('.item')].some(i=>i.textContent.includes('하부구조(라멘식)'))", timeout=4000)
+    pg.select_option('label:has-text("하부구조 형식") select', "일반")
     # 지침이 정하지 않은 항목은 비어 있음
     crack = pg.locator('.item:has-text("균열깊이 조사")').first
     assert "입력 필요" in crack.locator(".final").inner_text() or "수량" in crack.locator(".final").inner_text()

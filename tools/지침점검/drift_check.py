@@ -53,6 +53,12 @@ def main():
             if q:
                 pages[num] = pdf_pages(q)
     changed, nopage = [], 0
+    for k, v in (data.get('adjust') or {}).items():
+        num0 = os.path.basename(v['cite']['file'])[:2]
+        if num0 in texts:
+            bad0 = [q for q in v['cite']['quotes'] if norm(q) not in texts[num0]]
+            if bad0:
+                changed.append(({'id': 'adjust:' + k, 'fac': k, 'test': '연장별 조정비', 'level': '', 'task': '', 'part': ''}, bad0))
     for r in data['rules']:
         num = os.path.basename(r['cite']['file'])[:2]
         if num in missing:

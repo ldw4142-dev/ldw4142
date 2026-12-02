@@ -37,7 +37,7 @@
   function addStructure() {
     const f = fac(pickFac); const name = $('newName').value.trim() || (f.label + ' ' + (state.structures.length + 1));
     const s = { id: 's' + Date.now(), name, facility: pickFac, struct: pickStruct, level: '점검', inputs: {}, choices: {}, over: {} };
-    (f.inputs || []).forEach((i) => { if (i.type === 'bool') s.inputs[i.key] = false; else if (i.type === 'select' && !i.optional) s.inputs[i.key] = i.options[0]; });
+    (f.inputs || []).forEach((i) => { if (i.type === 'bool') s.inputs[i.key] = i.default === true; else if (i.type === 'select' && !i.optional) s.inputs[i.key] = i.default !== undefined ? i.default : (i.options[0].v ?? i.options[0]); });
     if (pickFac === '교량') s.inputs.girder_type = '플레이트거더';
     state.structures.push(s); state.active = s.id; $('newName').value = ''; save(); renderTabs(); renderDetail();
   }
@@ -58,13 +58,14 @@
     if (sd && sd.registered === false) { box.append(h('p', {}, h('span', { class: 'badge' }, '기준 미등록'), ' 이 구조형식은 아직 표를 정리하지 못했습니다.')); box.append(delBtn(s)); return; }
     const fields = h('div', { class: 'fields' });
     (f.inputs || []).forEach((i) => {
+      if (i.showWhen && !Object.keys(i.showWhen).every((k) => (s.inputs[k] === undefined ? (f.inputs.find((x) => x.key === k) || {}).default : s.inputs[k]) === i.showWhen[k])) return;
       if (i.key === 'girder_type' && s.struct !== '강합성교') return;
       if (i.key === 'girders' && s.struct !== '강합성교') return;
       let el;
-      if (i.type === 'bool') el = h('input', { type: 'checkbox', checked: !!s.inputs[i.key], onchange: (e) => { s.inputs[i.key] = e.target.checked; save(); refresh(false); } });
-      else if (i.type === 'select') el = h('select', { onchange: (e) => { s.inputs[i.key] = e.target.value; save(); refresh(false); } }, i.options.map((o) => h('option', { value: o, selected: s.inputs[i.key] === o }, o)));
+      if (i.type === 'bool') el = h('input', { type: 'checkbox', checked: s.inputs[i.key] === undefined ? i.default === true : !!s.inputs[i.key], onchange: (e) => { s.inputs[i.key] = e.target.checked; save(); if (i.key === 'adj_on') renderDetail(); else refresh(false); } });
+      else if (i.type === 'select') el = h('select', { onchange: (e) => { s.inputs[i.key] = e.target.value; save(); refresh(false); } }, i.options.map((o) => { const ov = o.v === undefined ? o : o.v; const cv = s.inputs[i.key] === undefined ? i.default : s.inputs[i.key]; return h('option', { value: ov, selected: cv === ov }, o.l || o); }));
       else el = h('input', { type: 'number', inputmode: 'decimal', min: '0', value: s.inputs[i.key] ?? '', oninput: (e) => { s.inputs[i.key] = e.target.value === '' ? undefined : Number(e.target.value); save(); refresh(true); }, onchange: () => refresh(false) });
-      fields.append(h('label', {}, i.label + (i.optional && i.type !== 'select' ? ' (해당 시)' : ''), i.type === 'bool' ? h('div', {}, el) : el));
+      fields.append(h('label', {}, i.label + (i.optional && i.type !== 'select' ? ' (해당 시)' : ''), i.type === 'bool' ? h('div', {}, el) : el, i.hint ? h('div', { class: 'small muted' }, i.hint) : ''));
     });
     box.append(fields);
     (sd.choices || []).forEach((c) => {

@@ -10,8 +10,17 @@
     return (i && (i.short || i.label)) || key;
   }
 
+  /* 연장별 조정비: 조정이 켜져 있고 연장 300m 이상일 때만, 표시된(adj) 노드의 결과에 비율을 곱해 올림 */
+  function adjust(c, r, ctx) {
+    const a = ctx.__adj;
+    if (!a || !c.adj || r.v === null) return r;
+    if (!(c.adj === 'span' || a.scope === 'all')) return r;
+    return { v: Math.ceil(r.v * a.ratio - 1e-9), e: `(${r.e})×${Math.round(a.ratio * 100)}% [조정비]`, need: r.need };
+  }
+
   /* 계산 노드 하나를 풀어 {v: 숫자|null, e: 산식 글자, need: [빠진 입력]} 로 돌려줍니다. */
-  function ev(c, ctx, fac, st) {
+  function ev(c, ctx, fac, st) { return adjust(c, ev0(c, ctx, fac, st), ctx); }
+  function ev0(c, ctx, fac, st) {
     const need = [];
     const get = (k) => { const x = num(ctx[k]); if (x === null) need.push(k); return x; };
     const R = (a) => ({ v: a.v, e: a.e, need: a.need || need });
@@ -69,6 +78,11 @@
     const sd = (fac.structs || []).find((x) => x.key === s.struct);
     if (!fac.registered || (sd && sd.registered === false)) return { registered: false, rows: [], totals: [], note: '기준 미등록' };
     const ctx = Object.assign({}, s.inputs, s.choices, { struct: s.struct });
+    (fac.inputs || []).forEach((i) => { if (i.default !== undefined && (ctx[i.key] === undefined || ctx[i.key] === '')) ctx[i.key] = i.default; });
+    const adjCfg = data.adjust && data.adjust[s.facility];
+    if (adjCfg && ctx.adj_on === true && num(ctx.L) !== null && num(ctx.L) >= adjCfg.min_len) {
+      ctx.__adj = { ratio: Number(ctx.adj_ratio || 80) / 100, scope: ctx.adj_scope || 'span' };
+    }
     const rows = [];
     for (const r of data.rules) {
       if (r.fac !== s.facility) continue;
@@ -82,6 +96,7 @@
       const finalSrc = final === null ? [] : numeric.filter((k) => vals[k] === final).map((k) => SRC[k]);
       const notes = [];
       if (r.note) notes.push(r.note);
+      if (g.e.includes('[조정비]')) notes.push(`연장별 조정비 ${Math.round(ctx.__adj.ratio * 100)}% 적용(${adjCfg.cite.table}, PDF ${adjCfg.cite.pdf_pages.join('·')}쪽) — 책임기술자 판단·관리주체 협의 필요, 보고서에 사유 명기.`);
       if (r.when && r.when.struct && s.struct === 'PSC교' && ctx.psc_view) {
         notes.push('PSC 해석 선택: ' + ((fac.structs.find((x) => x.key === 'PSC교').choices[0].options.find((x) => x.v === ctx.psc_view) || {}).label || ctx.psc_view));
       }
@@ -124,7 +139,13 @@
           `${r.cite.file} / ${r.cite.table} / ${pageText(r.cite)}`, (r.cite.quotes || []).join(' ; '), r.notes.join(' ')]);
         void sel;
       });
-      (fac.inputs || []).forEach((i) => opt.push([s.name, i.label, s.inputs && s.inputs[i.key] !== undefined ? String(s.inputs[i.key]) : '']));
+      (fac.inputs || []).forEach((i) => {
+        if (i.showWhen && !Object.keys(i.showWhen).every((k) => ((s.inputs || {})[k] === undefined ? (fac.inputs.find((x) => x.key === k) || {}).default : s.inputs[k]) === i.showWhen[k])) return;
+        let v = s.inputs ? s.inputs[i.key] : undefined; if (v === undefined || v === '') v = i.default;
+        if (i.type === 'bool') v = v ? '예' : '아니오';
+        else if (i.type === 'select' && i.options) { const o = i.options.find((x) => (x.v === undefined ? x : x.v) === v); v = o && o.l ? o.l : v; }
+        opt.push([s.name, i.label, v === undefined ? '' : String(v)]);
+      });
       if (sd && sd.choices) sd.choices.forEach((c) => {
         const v = s.choices && s.choices[c.key]; const o = c.options.find((x) => x.v === v);
         opt.push([s.name, c.label, o ? o.label : '선택 안 함']);
