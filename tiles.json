@@ -1,0 +1,12 @@
+{
+  "title": "안전진단 작업대",
+  "slots": 6,
+  "tiles": [
+    { "no": 1, "title": "현장 손상기록", "desc": "현장에서 폰으로 손상 사진·내용 기록", "href": "field/" },
+    { "no": 2, "title": "비파괴", "desc": "비파괴시험 수량산출·정리",
+      "children": [
+        { "no": 1, "title": "수량산출", "href": "nde/" },
+        { "no": 2, "title": "데이터 정리", "soon": true }
+      ] }
+  ]
+}

@@ -1,9 +1,16 @@
 # ldw4142 — 현장 손상 기록 (폰 어플) + 가져오기 도구
 
-배포 주소: https://ldw4142.vercel.app/ (맨 위 파일이 그대로 배포됩니다)
+배포 주소: https://ldw4142-ten.vercel.app/ — 첫 화면이 '안전진단 작업대'이고, 프로그램별 폴더가 그대로 배포됩니다.
 
 ## 구성
-- `index.html`, `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`, `lib/`, 아이콘, `config.sample.json` — 폰 어플(PWA). 서버·계정 없이 폰에 저장.
+- `index.html`, `home.js`, `home.css`, `tiles.json` — 작업대(첫 화면). 새 프로그램은 `tiles.json`에 추가.
+- `field/` — ① 현장 손상기록(폰 어플, PWA)
+- `nde/` — ② 비파괴 · 수량산출 (규칙은 `nde/rules/*.json`)
+- `lib/` — 공용(zip·xlsx)
+- `sw.js`(맨 위) — 예전에 맨 위에 설치된 현장 어플 서비스워커를 정리하는 용도. 지우지 말 것.
+
+## 구성
+- `field/` 안의 `index.html`, `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`, 아이콘, `config.sample.json` — 폰 어플(PWA). 서버·계정 없이 폰에 저장.
 - `tools/가져오기/` — PC용. 어플이 내보낸 zip(엑셀+사진)을 검증해 작성기 04 금회 현장조사 칸 형태로 정리.
 - `test/e2e.py` — 헤드리스 크롬으로 어플을 조작하고 내보내기→가져오기까지 확인 (playwright, Pillow, openpyxl 필요).
 - `.vercelignore` — `tools`, `test`는 배포하지 않음.

@@ -14,7 +14,7 @@ h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
 h.log_message = lambda *a, **k: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-url = f"http://localhost:{srv.server_address[1]}/index.html"
+url = f"http://localhost:{srv.server_address[1]}/field/index.html"
 
 img = T / "p.jpg"; Image.new("RGB", (3000, 2000), (110, 120, 130)).save(img)
 errs = []
