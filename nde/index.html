@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>비파괴 수량산출</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>비파괴 수량산출</h1>
+  <div id="edition" class="sub"></div>
+</header>
+<main>
+  <section id="projectBox">
+    <label>프로젝트 이름 <input id="projName" placeholder="예: ○○국도 정밀안전점검"></label>
+    <div class="row">
+      <label class="inline">‘N당 1개소 추가’ 계산
+        <select id="addRound"><option value="ceil">올림(보수적)</option><option value="floor">내림</option></select></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>① 구조물 추가</h2>
+    <div id="facGrid" class="grid"></div>
+    <div id="structBox" hidden>
+      <h3 id="structTitle"></h3>
+      <div id="structGrid" class="grid"></div>
+    </div>
+    <div id="nameBox" hidden class="row">
+      <input id="newName" placeholder="구조물 이름 (예: 학야교 광주방향)">
+      <button id="addBtn" class="primary">추가</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>② 구조물 목록</h2>
+    <div id="tabs" class="tabs"></div>
+    <div id="empty" class="muted">위에서 시설물 → 구조형식을 눌러 구조물을 추가하세요.</div>
+  </section>
+
+  <section id="detail" hidden></section>
+
+  <section class="actions">
+    <button id="xlsxBtn" class="primary">엑셀로 내보내기</button>
+    <button id="resetBtn" class="ghost">전체 지우기</button>
+    <p class="muted small">수량은 세부지침·과업지시서·과업수행계획서·설계내역서 중 <b>가장 큰 값</b>을 채택합니다. 지침이 수량을 정하지 않은 항목은 비워 두고 입력받으며, 숫자를 임의로 채우지 않습니다.</p>
+  </section>
+</main>
+<script src="../lib/zip.js"></script>
+<script src="../lib/xlsx.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
