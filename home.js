@@ -26,4 +26,21 @@
     grid.append(card);
   });
   for (let i = cfg.tiles.length; i < (cfg.slots || 6); i++) grid.append(el('div', 'tile empty', '나중에 추가'));
+  try {
+    const u = await (await fetch('updates.json', { cache: 'no-cache' })).json();
+    const box = document.getElementById('updates');
+    if (u.items && u.items.length) {
+      box.append(el('h2', '', '최근 업데이트'));
+      const ul = el('ul');
+      u.items.slice(0, 8).forEach((it) => {
+        const li = el('li');
+        li.append(el('time', '', it.date.slice(5).replace('-', '/')));
+        const b = el(it.href ? 'a' : 'b', '', it.title); if (it.href) b.href = it.href;
+        const d = el('div'); d.append(b);
+        if (it.detail) d.append(el('p', '', it.detail));
+        li.append(d); ul.append(li);
+      });
+      box.append(ul);
+    }
+  } catch (e) { /* updates.json 없으면 생략 */ }
 })();

@@ -14,6 +14,7 @@ with sync_playwright() as p:
     pg.goto(base + "/"); pg.wait_for_selector(".tile")
     assert "안전진단 작업대" in pg.inner_text("h1")
     assert pg.locator(".tile").count() == 6, pg.locator(".tile").count()
+    assert pg.locator("#updates li").count() >= 3
     assert pg.locator(".tile.empty").count() == 4
     pg.screenshot(path="/tmp/home.png")
     assert pg.locator('.sublist a:has-text("정기안전점검")').count() == 1
