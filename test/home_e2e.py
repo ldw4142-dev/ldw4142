@@ -16,7 +16,13 @@ with sync_playwright() as p:
     assert pg.locator(".tile").count() == 6, pg.locator(".tile").count()
     assert pg.locator(".tile.empty").count() == 4
     pg.screenshot(path="/tmp/home.png")
-    pg.click('a.tile:has-text("현장 손상기록")'); pg.wait_for_selector("#fac option", state="attached")
+    assert pg.locator('.sublist a:has-text("정기안전점검")').count() == 1
+    assert pg.locator('.sublist .soon:has-text("정밀안전점검·정밀안전진단")').count() == 1
+    pg.click('.sublist a:has-text("정기안전점검")'); pg.wait_for_selector(".step")
+    assert pg.url.endswith("/periodic/")
+    assert pg.locator(".step").count() == 4 and pg.locator(".step.soon").count() == 3 and pg.locator("#files .rows li").count() == 7
+    pg.screenshot(path="/tmp/periodic.png")
+    pg.click('.step a.card:has-text("현장 어플")'); pg.wait_for_selector("#fac option", state="attached")
     assert pg.url.endswith("/field/")
     pg.goto(base + "/"); pg.wait_for_selector(".tile")
     pg.click('.sublist a:has-text("수량산출")'); pg.wait_for_selector("#facGrid button")
