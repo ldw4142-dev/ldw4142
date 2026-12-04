@@ -21,7 +21,7 @@ with sync_playwright() as p:
     assert pg.locator('.sublist .soon:has-text("정밀안전점검·정밀안전진단")').count() == 1
     pg.click('.sublist a:has-text("정기안전점검")'); pg.wait_for_selector(".step")
     assert pg.url.endswith("/periodic/")
-    assert pg.locator(".step").count() == 4 and pg.locator(".step.soon").count() == 3 and pg.locator("#files .rows li").count() == 7
+    assert pg.locator(".step").count() == 4 and pg.locator(".step.soon").count() == 2 and pg.locator("#files .rows li").count() == 7
     pg.screenshot(path="/tmp/periodic.png")
     pg.click('.step a.card:has-text("현장 어플")'); pg.wait_for_selector("#fac option", state="attached")
     assert pg.url.endswith("/field/")

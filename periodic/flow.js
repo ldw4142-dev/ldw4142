@@ -13,12 +13,14 @@
   }
   cfg.steps.forEach((s, i) => {
     const li = el('li', 'step' + (s.soon ? ' soon' : ''));
-    const card = el(s.soon ? 'div' : 'a', 'card');
-    if (!s.soon) card.href = s.href;
+    const link = !s.soon && s.href;
+    const card = el(link ? 'a' : 'div', 'card');
+    if (link) card.href = s.href;
     card.append(el('span', 'n', i + 1));
     const body = el('div', 'body');
     body.append(el('b', '', s.title));
     body.append(el('p', '', s.desc));
+    if (s.how) body.append(el('p', 'how', s.how));
     const tag = el('small', '', s.soon ? s.where + ' · 준비 중' : s.where);
     body.append(tag);
     card.append(body);

@@ -9,3 +9,4 @@
 .note{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
 .note h2{margin:0 0 6px;font-size:15px}.note p{margin:0;font-size:13px;color:var(--mut)}
 .note .lead{margin-bottom:8px}.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.rows li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px;font-size:13px}.rows b{font-size:13.5px}.rows span{color:var(--mut)}
+.step .body p.how{font-size:12px;background:#f1f5fb;border-radius:8px;padding:6px 8px;color:#3b4a63;margin:4px 0 6px}
