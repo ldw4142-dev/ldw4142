@@ -85,6 +85,7 @@
   let lastRes = null;
   const guideOf = (id) => { const x = lastRes && lastRes.rows.find((q) => q.id === id); return x ? x.guide : null; };
   const open = {};   // 항목별로 지금 펼친 근거 (화면 상태)
+  const expanded = {};   // 항목별로 입력창을 열었는지 (화면 상태)
   const hasVal = (o, k) => o[k] !== undefined && o[k] !== null && o[k] !== '';
 
   function refresh() {
@@ -96,7 +97,9 @@
     lastIds = ids; const box = $('res'); box.replaceChildren();
     if (!res.rows.length) { box.append(h('p', { class: 'muted' }, '이 조건에 해당하는 기준이 없습니다.')); }
     const sel = res.rows.filter((r) => r.task === '선택').length;
-    box.append(h('h3', {}, `시험 항목 ${res.rows.length}건 `, sel ? h('span', { class: 'tag sel' }, `선택과업 ${sel}건`) : ''));
+    box.append(h('h3', {}, `시험 항목 ${res.rows.length}건 `, sel ? h('span', { class: 'tag sel' }, `선택과업 ${sel}건`) : '', h('span', { class: 'tag need', id: 'needcnt' })));
+    if (res.rows.length) box.append(h('p', { class: 'muted small mxhint' }, '칸을 누르면 수량 입력과 근거 자료(세부지침·과업지시서·수행계획서·설계내역서)가 열립니다.'));
+    const built = {};
     res.rows.forEach((r) => {
       const o = s.over[r.id] || (s.over[r.id] = {});
       const inp = (k) => h('input', { type: 'number', inputmode: 'decimal', min: '0', placeholder: '없음', value: o[k] ?? '', oninput: (e) => { o[k] = e.target.value === '' ? undefined : Number(e.target.value); save(); refresh(); } });
@@ -104,7 +107,7 @@
       const note = (k) => h('div', { class: 'bsec', 'data-bsec': r.id + k, hidden: true },
         h('div', { class: 'bt' }, `${NDE.SRC[k]} 수량 `, h('b', { 'data-bval': r.id + k })),
         h('label', {}, '근거 (문서명·쪽·항목)', h('textarea', { rows: '2', placeholder: `예: ${NDE.SRC[k]} p.12 비파괴시험 항목`, oninput: (e) => { o[k + 'Note'] = e.target.value; save(); } }, o[k + 'Note'] || '')));
-      box.append(h('div', { class: 'item', 'data-id': r.id },
+      built[r.id] = (h('div', { class: 'item', 'data-id': r.id, hidden: true },
         h('div', { class: 'top' },
           h('div', {}, h('span', { class: 'name' }, r.test), h('span', { class: 'tag ' + (r.task === '선택' ? 'sel' : '') }, r.task + '과업'), h('div', { class: 'part' }, r.part)),
           h('div', { class: 'final', 'data-final': r.id })),
@@ -120,6 +123,16 @@
             h('p', { 'data-notes': r.id })),
           note('task'), note('plan'), note('bill'))));
     });
+    // 시험별 한 줄(상부·하부·전체 칸) + 칸을 누르면 아래에 입력창이 열림
+    const groups = []; res.rows.forEach((r) => { let g = groups.find((x) => x.test === r.test); if (!g) groups.push(g = { test: r.test, rows: [] }); g.rows.push(r); });
+    groups.forEach((g) => {
+      const kinds = [...new Set(g.rows.map((r) => r.task))];
+      box.append(h('div', { class: 'mxrow' },
+        h('div', { class: 'mxname' }, h('b', {}, g.test), h('span', { class: 'tag ' + (kinds[0] === '선택' ? 'sel' : '') }, kinds[0] + '과업')),
+        h('div', { class: 'cells' }, g.rows.map((r) => h('button', { class: 'cell', 'data-cell': r.id, onclick: () => { expanded[r.id] = !expanded[r.id]; paint(lastRes); } },
+          h('small', {}, r.part.replace(/\(.*$/, '').trim()), h('b', { 'data-cv': r.id }))))));
+      g.rows.forEach((r) => box.append(built[r.id]));
+    });
     paint(res);
   }
 
@@ -131,6 +144,9 @@
       f.className = 'final' + (r.final === null ? ' none' : '');
       f.replaceChildren(r.final === null ? (r.need.length ? '입력 필요: ' + r.need.join(', ') : '수량 입력 필요') : String(r.final),
         r.final === null ? '' : h('small', {}, r.finalSrc.join(' · ')));
+      const cv = document.querySelector(`[data-cv="${r.id}"]`), cb = document.querySelector(`[data-cell="${r.id}"]`);
+      if (cv) { cv.textContent = r.final === null ? '입력 필요' : String(r.final); cb.classList.toggle('need', r.final === null); cb.classList.toggle('on', !!expanded[r.id]); }
+      const itm = document.querySelector(`.item[data-id="${r.id}"]`); if (itm) itm.hidden = !expanded[r.id];
       const gv = document.querySelector(`[data-guide="${r.id}"]`); gv.textContent = r.guide === null ? '—' : r.guide;
       gv.classList.toggle('tap', r.guide !== null);
       document.querySelector(`[data-notes="${r.id}"]`).textContent = r.notes.length ? '비고: ' + r.notes.join(' ') : '';
@@ -145,6 +161,7 @@
         if (btn) { btn.classList.toggle('on', open[r.id] === k); btn.classList.toggle('dim', !have[k]); btn.textContent = NDE.SRC[k] + (have[k] ? (open[r.id] === k ? ' ▴' : ' ▾') : ''); }
       });
     });
+    const nc = $('needcnt'); if (nc) { const n = res.rows.filter((r) => r.final === null).length; nc.textContent = n ? `입력 필요 ${n}건` : ''; nc.hidden = !n; }
     const sum = $('sum'); sum.replaceChildren();
     drawFigure(res);
     if (!res.totals.length) return;

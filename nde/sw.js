@@ -1,4 +1,4 @@
-const V = 'nde-v1';
+const V = 'nde-v2';
 const SHELL = ['./', './index.html', './style.css', './app.js', './engine.js', './rules/2026.json', '../lib/zip.js', '../lib/xlsx.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('nde-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

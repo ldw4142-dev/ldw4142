@@ -24,9 +24,9 @@ with sync_playwright() as p:
     # 교량 / PSC교
     pg.click('#facGrid button:has-text("교량")'); pg.click('#structGrid button:has-text("PSC교")')
     pg.fill("#newName", "학야교"); pg.click("#addBtn")
-    pg.wait_for_selector("#res .item")
+    pg.wait_for_selector("#res .item", state="attached")
     pg.click('.seg button:has-text("정밀안전진단")')
-    pg.wait_for_selector("#res .item")
+    pg.wait_for_selector("#res .item", state="attached")
     assert "점검자 선택" in pg.inner_text("#detail")
     pg.click('.choice label:has-text("거더 상부로 봄")')
     pg.fill('label:has-text("총연장") input', "300"); pg.fill('label:has-text("경간수") input', "3")
@@ -36,6 +36,13 @@ with sync_playwright() as p:
     assert item.locator(".final").inner_text().strip().startswith("12"), item.inner_text()
     low = pg.locator('.item:has-text("반발경도시험"):has-text("하부구조")').first
     assert low.locator(".final").inner_text().strip().startswith("8")
+    # 시험별 한 줄: 칸에 값이 보이고, 칸을 누르면 입력창이 열림
+    assert pg.locator(".mxrow").count() >= 3
+    rid0 = item.get_attribute("data-id")
+    assert not item.is_visible()
+    assert pg.locator(f'[data-cell="{rid0}"]').inner_text().strip().endswith("12")
+    pg.click(f'[data-cell="{rid0}"]'); assert item.is_visible()
+    pg.screenshot(path="/tmp/nde_rows.png", full_page=True)
     # 과업지시서 값이 더 크면 채택
     item.locator(".srcs input").nth(0).fill("20")
     pg.wait_for_function("[...document.querySelectorAll('.final')].some(e=>e.textContent.includes('과업지시서'))", timeout=4000)

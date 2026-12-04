@@ -44,3 +44,14 @@ table.sum{width:100%;border-collapse:collapse;font-size:13px}table.sum td,table.
 .fig{margin:6px 0}.fig svg{display:block;background:#fff;border:1px solid var(--line);border-radius:10px}
 
 .back{color:#cfe0f7;font-size:12px;text-decoration:none;display:inline-block;margin-bottom:2px}
+
+.item[hidden]{display:none}.item{background:#f8fafd}
+.mxrow{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.mxname b{display:block;font-size:14px}.mxname .tag{margin:2px 0 0}
+.cells{display:flex;gap:6px;flex-wrap:wrap}
+.cell{flex:1 1 84px;min-width:84px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;text-align:center}
+.cell small{display:block;font-size:11px;color:var(--mut)}.cell b{display:block;font-size:19px;font-weight:800;color:var(--ok)}
+.cell.need b{font-size:12px;color:var(--warn)}.cell.need{background:#fff8ea;border-color:#f0c987}
+.cell.on{border-color:var(--pri);box-shadow:0 0 0 2px #cfe0fb}
+.tag.need{background:#fff0d6;color:var(--warn);font-weight:700}.tag.need[hidden]{display:none}
+.mxhint{margin:0 0 4px}
