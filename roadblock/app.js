@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
-  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', vkey: '' };
+  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
   let contacts = store.get('rbplan.contacts.v1', null);
   if (!contacts) contacts = ['차단업체', '교량점검차', '고소작업차', '관할 경찰서', '도로관리청'].map((r, i) => ({ id: 'c' + i, role: r, company: '', person: '', phone: '', memo: '' }));
@@ -45,72 +45,87 @@
     [[false, '주간'], [true, '야간']].forEach(([v, t]) => { const b = h('button', { class: S.night === v ? 'on' : '', type: 'button', text: t }); b.addEventListener('click', () => { S.night = v; persist(); segs(); render(); }); ns.append(b); });
   }
 
-  // ---- 지도 ----
-  let map = null, marker = null, layer = null;
-  const tileUrl = () => S.vkey ? `https://api.vworld.kr/req/wmts/1.0.0/${encodeURIComponent(S.vkey)}/Base/{z}/{y}/{x}.png` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  function loadLeaflet() {
-    return new Promise((res) => {
-      if (window.L) return res(true);
-      const css = h('link', { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css' }); document.head.append(css);
-      const s = h('script', { src: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js' });
-      s.onload = () => res(!!window.L); s.onerror = () => res(false); document.head.append(s);
-      setTimeout(() => res(!!window.L), 8000);
-    });
-  }
+  // ---- 지도 (OpenStreetMap / 브이월드 / 카카오맵 / 네이버 지도) ----
+  const K = Object.assign({ provider: 'osm', vkey: '', kakao: '', naver: '' }, store.get('rbplan.keys.v1', {})); // 키는 계획·서버와 따로, 이 기기에만 저장
+  const PNAME = { osm: 'OpenStreetMap', vworld: '브이월드', kakao: '카카오맵', naver: '네이버 지도' };
+  let M = null; // 지도 어댑터
+  const hasPos = () => isFinite(parseFloat(S.lat)) && isFinite(parseFloat(S.lon));
+  const note = (t) => { $('provNote').textContent = t; };
   function setPos(lat, lon, fromMap) {
     S.lat = lat.toFixed(6); S.lon = lon.toFixed(6);
     document.querySelector('[data-k="lat"]').value = S.lat; document.querySelector('[data-k="lon"]').value = S.lon;
-    if (map && marker) { marker.setLatLng([lat, lon]); if (!fromMap) map.setView([lat, lon], Math.max(map.getZoom(), 16)); }
+    if (M) { M.setMarker(lat, lon, true); if (!fromMap) M.setView(lat, lon, 16); }
     persist(); render(); reverse(lat, lon);
   }
-  function moveFromInputs() {
-    const la = parseFloat(S.lat), lo = parseFloat(S.lon);
-    if (map && marker && isFinite(la) && isFinite(lo)) { marker.setLatLng([la, lo]); }
-  }
+  function moveFromInputs() { if (M && hasPos()) M.setMarker(parseFloat(S.lat), parseFloat(S.lon), true); }
   async function reverse(lat, lon) {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ko&lat=${lat}&lon=${lon}`);
-      const j = await r.json(); S.addr = j.display_name || ''; $('addr').textContent = S.addr ? '주소: ' + S.addr : ''; persist();
-    } catch (e) { /* 주소 조회 실패는 무시 */ }
+    let a = '';
+    try { if (M && M.reverse) a = await M.reverse(lat, lon); } catch (e) { /* 다음 방법 */ }
+    if (!a) { try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ko&lat=${lat}&lon=${lon}`); a = (await r.json()).display_name || ''; } catch (e) { /* 주소 조회 실패는 무시 */ } }
+    S.addr = a; $('addr').textContent = a ? '주소: ' + a : ''; persist();
   }
+  async function makeMap(prov) {
+    const box = $('map'); box.textContent = '';
+    const init = { lat: hasPos() ? parseFloat(S.lat) : 36.5, lon: hasPos() ? parseFloat(S.lon) : 127.9, zoom: hasPos() ? 16 : 7 };
+    const hd = { onPick: (la, lo) => setPos(la, lo, true), onFail: (m) => fallback(m) };
+    return RBMaps.create(prov, K, box, init, hd);
+  }
+  async function fallback(reason) {
+    note(`${PNAME[K.provider]}를 쓰지 못해 OpenStreetMap으로 대체했습니다: ${reason}`);
+    try { M = await makeMap('osm'); afterMap(); } catch (e) { M = null; mapFail(); }
+  }
+  function mapFail() { const box = $('map'); box.textContent = ''; box.append(h('p', { class: 'muted small mapmsg', text: '지도를 불러오지 못했습니다(인터넷 연결 확인). 위도·경도를 직접 입력해도 계산과 계획서는 그대로 됩니다.' })); }
+  function afterMap() { if (hasPos()) M.setMarker(parseFloat(S.lat), parseFloat(S.lon), true); drawOnMap(); }
   async function initMap() {
-    const ok = await loadLeaflet(); const box = $('map');
-    if (!ok) { box.textContent = ''; box.append(h('p', { class: 'muted small mapmsg', text: '지도를 불러오지 못했습니다(인터넷 연결 확인). 위도·경도를 직접 입력해도 계산과 계획서는 그대로 됩니다.' })); return; }
-    box.textContent = '';
-    const la = parseFloat(S.lat), lo = parseFloat(S.lon);
-    const has = isFinite(la) && isFinite(lo);
-    map = L.map('map').setView(has ? [la, lo] : [36.5, 127.9], has ? 16 : 7);
-    L.tileLayer(tileUrl(), { maxZoom: 19, attribution: S.vkey ? '© 국토교통부 브이월드' : '© OpenStreetMap' }).addTo(map);
-    marker = L.marker(has ? [la, lo] : [36.5, 127.9], { draggable: true, opacity: has ? 1 : 0 }).addTo(map);
-    marker.on('dragend', () => { const p = marker.getLatLng(); setPos(p.lat, p.lng, true); });
-    map.on('click', (e) => { marker.setOpacity(1); setPos(e.latlng.lat, e.latlng.lng, true); });
-    layer = L.layerGroup().addTo(map);
-    drawOnMap();
+    const prov = K.provider || 'osm';
+    const key = { vworld: K.vkey, kakao: K.kakao, naver: K.naver }[prov];
+    if (prov !== 'osm' && !key) { note(`${PNAME[prov]} 키가 없어 OpenStreetMap을 씁니다.`); try { M = await makeMap('osm'); afterMap(); } catch (e) { mapFail(); } return; }
+    try { M = await makeMap(prov); note(`지도: ${PNAME[prov]}`); afterMap(); } catch (e) { await fallback(e.message); }
   }
   const SEGCOL = { caution: '#e0a800', taper: '#e8590c', buffer: '#d6336c', work: '#c92a2a', term: '#e8590c' };
   function drawOnMap() {
-    if (!map || !layer) return; layer.clearLayers();
+    if (!M) return; M.clear();
     const la = parseFloat(S.lat), lo = parseFloat(S.lon);
     if (!last || !last.ok || !isFinite(la) || !isFinite(lo)) return;
     const b = (parseFloat(S.bearing) || 0) * Math.PI / 180;
     const mid = last.C + last.T + last.B + last.W / 2; // 핀 = 작업구간 중심
     const pt = (s) => { const d = s - mid; return [la + d * Math.cos(b) / 111320, lo + d * Math.sin(b) / (111320 * Math.cos(la * Math.PI / 180))]; };
-    last.segments.forEach((sg) => L.polyline([pt(sg.from), pt(sg.to)], { color: SEGCOL[sg.id] || '#555', weight: 7, opacity: .8 }).bindTooltip(`${sg.name} ${f(sg.to - sg.from)} m`).addTo(layer));
-    (last.items || []).forEach((it) => { if (it.k !== 'sign') L.circleMarker(pt(it.s), { radius: 3, color: '#e8590c', fillOpacity: 1, weight: 1 }).addTo(layer); else L.circleMarker(pt(it.s), { radius: 5, color: '#1d5b88', fillColor: '#1d5b88', fillOpacity: 1, weight: 1 }).bindTooltip('표지판').addTo(layer); });
+    last.segments.forEach((sg) => M.line(pt(sg.from), pt(sg.to), SEGCOL[sg.id] || '#555', 7, `${sg.name} ${f(sg.to - sg.from)} m`));
+    (last.items || []).forEach((it) => M.dot(pt(it.s), it.k === 'sign' ? 'sign' : 'cone'));
+  }
+  async function nominatim(q) {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=6&q=${encodeURIComponent(q)}`);
+    return (await r.json()).map((x) => ({ name: x.display_name, lat: parseFloat(x.lat), lon: parseFloat(x.lon) }));
   }
   async function search() {
     const q = $('q').value.trim(); if (!q) return; const box = $('hits'); box.hidden = false; box.textContent = '검색 중…';
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=6&q=${encodeURIComponent(q)}`);
-      const j = await r.json(); box.textContent = '';
-      if (!j.length) { box.append(h('p', { class: 'small muted mapmsg', text: '검색 결과가 없습니다. 주소를 더 자세히 쓰거나 지도를 눌러 핀을 찍으세요.' })); return; }
-      j.forEach((x) => box.append(h('button', { type: 'button', text: x.display_name, onclick: null })));
-      box.querySelectorAll('button').forEach((bt, i) => bt.addEventListener('click', () => { box.hidden = true; if (marker) marker.setOpacity(1); setPos(parseFloat(j[i].lat), parseFloat(j[i].lon)); }));
-    } catch (e) { box.textContent = ''; box.append(h('p', { class: 'small muted mapmsg', text: '주소 검색에 실패했습니다(인터넷 연결 확인). 지도를 눌러 핀을 찍거나 좌표를 입력하세요.' })); }
+    let list = [];
+    try { if (M && M.search) list = await M.search(q); } catch (e) { /* 다음 방법 */ }
+    if (!list.length) { try { list = await nominatim(q); } catch (e) { box.textContent = ''; box.append(h('p', { class: 'small muted mapmsg', text: '주소 검색에 실패했습니다(인터넷 연결 확인). 지도를 눌러 핀을 찍거나 좌표를 입력하세요.' })); return; } }
+    box.textContent = '';
+    if (!list.length) { box.append(h('p', { class: 'small muted mapmsg', text: '검색 결과가 없습니다. 주소를 더 자세히 쓰거나 지도를 눌러 핀을 찍으세요.' })); return; }
+    list.forEach((x) => { const bt = h('button', { type: 'button', text: x.name }); bt.addEventListener('click', () => { box.hidden = true; setPos(x.lat, x.lon); }); box.append(bt); });
   }
   function gps() {
     if (!navigator.geolocation) { alert('이 기기는 위치 확인을 지원하지 않습니다.'); return; }
-    navigator.geolocation.getCurrentPosition((p) => { if (marker) marker.setOpacity(1); setPos(p.coords.latitude, p.coords.longitude); }, () => alert('현재 위치를 가져오지 못했습니다. 위치 권한을 확인하세요.'), { enableHighAccuracy: true, timeout: 15000 });
+    navigator.geolocation.getCurrentPosition((p) => setPos(p.coords.latitude, p.coords.longitude), () => alert('현재 위치를 가져오지 못했습니다. 위치 권한을 확인하세요.'), { enableHighAccuracy: true, timeout: 15000 });
+  }
+  // 지도 앱 열기(길 안내). 키 없이 쓰는 앱 연결 주소.
+  function extLinks() {
+    const ok = hasPos(); const la = S.lat, lo = S.lon;
+    const nm = encodeURIComponent(S.facility || '점검 위치');
+    const set = (id, href) => { const a = $(id); a.href = ok ? href : '#'; a.classList.toggle('off', !ok); };
+    set('extNaver', `nmap://route/car?dlat=${la}&dlng=${lo}&dname=${nm}&appname=${encodeURIComponent(location.origin)}`);
+    set('extKakao', `kakaomap://route?ep=${la},${lo}&by=CAR`);
+  }
+  function mapSettings() {
+    const sel = $('prov'); sel.value = K.provider;
+    ['vkey', 'kakao', 'naver'].forEach((k) => { const i = $('k_' + k); i.value = K[k] || ''; });
+    $('domainNote').textContent = location.hostname;
+    $('applyMap').addEventListener('click', () => {
+      K.provider = sel.value; ['vkey', 'kakao', 'naver'].forEach((k) => { K[k] = $('k_' + k).value.trim(); });
+      store.set('rbplan.keys.v1', K); location.reload();
+    });
   }
 
   // ---- 계산·표시 ----
@@ -120,7 +135,7 @@
     const ag = $('agency'); ag.placeholder = rd.agency; if (document.activeElement !== ag) ag.value = S.agency || '';
     $('areaNote').textContent = S.road === 'expressway' ? '고속도로는 지침 표의 고속도로 행(주의구간 1.5 km, 종결구간 차로당 30 m)을 적용합니다.' : '지방부·도시부에 따라 주의구간 길이가 다릅니다. 시군도 선택 시 도시부로 바뀝니다. 직접 바꿀 수 있습니다.';
     last = RB.compute(inputsOf(), G);
-    renderResult(); renderLaw(); drawOnMap();
+    renderResult(); renderLaw(); drawOnMap(); extLinks();
   }
   function renderResult() {
     const box = $('resBox'); box.textContent = '';
@@ -204,7 +219,7 @@
     if (!keys.length) { box.append(h('p', { class: 'small muted', text: '저장한 계획이 없습니다.' })); return; }
     keys.sort().forEach((k) => {
       const ld = h('button', { class: 'ghost', type: 'button', text: '불러오기' }); const rm = h('button', { class: 'danger', type: 'button', text: '삭제' });
-      ld.addEventListener('click', () => { S = Object.assign({}, DEF, all[k]); persist(); bindFields(); segs(); moveFromInputs(); if (map && isFinite(parseFloat(S.lat))) { marker.setOpacity(1); map.setView([parseFloat(S.lat), parseFloat(S.lon)], 16); } render(); box.hidden = true; });
+      ld.addEventListener('click', () => { S = Object.assign({}, DEF, all[k]); persist(); bindFields(); segs(); moveFromInputs(); if (M && hasPos()) M.setView(parseFloat(S.lat), parseFloat(S.lon), 16); render(); box.hidden = true; });
       rm.addEventListener('click', () => { if (confirm(`'${k}' 계획을 삭제할까요?`)) { delete all[k]; store.set('rbplan.plans.v1', all); listPlans(); } });
       box.append(h('div', { class: 'pl' }, h('span', { text: k + (all[k].savedAt ? '  (' + all[k].savedAt.slice(0, 10) + ')' : '') }), ld, rm));
     });
@@ -243,7 +258,7 @@
   }
 
   // ---- 시작 ----
-  bindFields(); segs(); renderContacts(); listPlans();
+  bindFields(); segs(); renderContacts(); listPlans(); mapSettings();
   $('qBtn').addEventListener('click', search); $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
   $('gpsBtn').addEventListener('click', gps);
   $('saveBtn').addEventListener('click', savePlan);

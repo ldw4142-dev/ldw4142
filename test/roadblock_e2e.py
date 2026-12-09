@@ -61,6 +61,16 @@ with sync_playwright() as p:
         assert need in rep, need
     pg.emulate_media(media="print"); pg.pdf(path="/tmp/rb_plan.pdf", format="A4")
     pg.emulate_media(media="screen"); pg.screenshot(path="/tmp/rb.png", full_page=True)
+    # 지도 앱 연결 주소(좌표가 있을 때만 활성)
+    nav = pg.get_attribute("#extNaver", "href"); kak = pg.get_attribute("#extKakao", "href")
+    assert nav.startswith("nmap://route/car?dlat=37.9&dlng=127.06") and "appname=" in nav, nav
+    assert kak == "kakaomap://route?ep=37.9,127.06&by=CAR", kak
+    # 카카오 키를 넣었지만 불러오지 못하면 OpenStreetMap으로 대체 안내, 키는 계획에 저장되지 않음
+    pg.click("summary:has-text('지도 설정')"); pg.select_option("#prov", "kakao"); pg.fill("#k_kakao", "TESTKEY1234")
+    pg.click("#applyMap"); pg.wait_for_load_state(); pg.wait_for_function("document.getElementById('provNote').textContent.includes('대체') || document.getElementById('provNote').textContent.includes('키가 없어')", timeout=15000)
+    pn = pg.text_content("#provNote"); assert "카카오맵" in pn and "OpenStreetMap" in pn, pn
+    assert "TESTKEY1234" not in pg.evaluate("localStorage.getItem('rbplan.plans.v1')||''") and "TESTKEY1234" not in pg.evaluate("localStorage.getItem('rbplan.draft.v1')||''")
+    assert "TESTKEY1234" in pg.evaluate("localStorage.getItem('rbplan.keys.v1')")
     # 전화번호는 서버로 나가지 않음
     assert not [r for r in reqs if PHONE in r[0] or PHONE in r[1] or "01098765432" in r[0]], "전화번호가 요청에 실림"
     assert not [r for r in reqs if r[1]], "본문이 있는 요청이 있음"

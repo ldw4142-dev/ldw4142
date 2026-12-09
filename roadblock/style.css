@@ -52,3 +52,4 @@ details{margin-top:8px}
   #report .rsec,#report .fig{break-inside:avoid}
   @page{size:A4;margin:14mm}
 }
+.ext a.call{flex:1 1 140px;justify-content:center}
