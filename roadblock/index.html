@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>도로차단계획</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>도로차단계획</h1>
+  <div class="sub">현장조사 때 쓰는 도로 차단 구간·안전시설·근거·연락처·계획서</div>
+</header>
+<main>
+  <section id="sHead">
+    <div class="fields">
+      <label>프로젝트 <input data-k="project" placeholder="예: ○○국도 정기안전점검"></label>
+      <label>시설물명 <input data-k="facility" placeholder="예: 학야교"></label>
+    </div>
+    <div class="row">
+      <button class="ghost" id="saveBtn">계획 저장</button>
+      <button class="ghost" id="loadBtn">저장한 계획 보기</button>
+    </div>
+    <div id="plans" hidden></div>
+  </section>
+
+  <div class="cols">
+  <div class="colA">
+  <section id="sMap">
+    <h2>① 위치</h2>
+    <div class="row">
+      <input id="q" placeholder="주소·시설물 검색 (예: 동두천시 ○○교)" aria-label="주소 검색">
+      <button class="primary" id="qBtn">검색</button>
+      <button class="ghost" id="gpsBtn" aria-label="현재 위치">현재 위치</button>
+    </div>
+    <div id="hits" class="hits" hidden></div>
+    <div id="map" class="map"><p class="muted small mapmsg">지도를 불러오는 중…</p></div>
+    <div class="fields">
+      <label>위도 <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
+      <label>경도 <input data-k="lon" inputmode="decimal" placeholder="126.9780"></label>
+      <label>도로 방향 (°, 북=0 동=90) <input data-k="bearing" inputmode="numeric" placeholder="90"></label>
+    </div>
+    <div class="muted small" id="addr"></div>
+    <details><summary class="small">지도 설정 (브이월드 키)</summary>
+      <p class="small muted">키가 없으면 OpenStreetMap 지도를 씁니다. 브이월드 인증키를 넣으면 국토교통부 브이월드 지도로 바뀝니다. 키는 이 기기에만 저장됩니다.</p>
+      <input data-k="vkey" placeholder="브이월드 인증키 (선택)">
+    </details>
+  </section>
+
+  <section id="sRoad">
+    <h2>② 도로 정보</h2>
+    <div class="seg" id="roadSeg"></div>
+    <div class="fields">
+      <label>지역 <select data-k="area"><option value="rural">지방부</option><option value="urban">도시부</option></select></label>
+      <label>노선명 <input data-k="routeName" placeholder="예: 국도 3호선"></label>
+      <label>도로관리청 <input data-k="agency" id="agency"></label>
+      <label>편도 차로 수 <input data-k="lanes" inputmode="numeric"></label>
+      <label>차로 폭 (m) <input data-k="laneW" inputmode="decimal"></label>
+      <label>제한속도 (km/h) <input data-k="speed" inputmode="numeric"></label>
+      <label>교통량 (대/일, 알면) <input data-k="aadt" inputmode="numeric"></label>
+    </div>
+    <p class="small muted" id="areaNote"></p>
+  </section>
+
+  <section id="sBlock">
+    <h2>③ 차단 방식</h2>
+    <div class="seg" id="closureSeg"></div>
+    <div class="seg" id="nightSeg"></div>
+    <div class="fields">
+      <label>점검 날짜 <input type="date" data-k="date"></label>
+      <label>시작 <input type="time" data-k="t1"></label>
+      <label>종료 <input type="time" data-k="t2"></label>
+      <label>작업구간 길이 (m) <input data-k="workLen" inputmode="numeric"></label>
+      <label>표지판 간격 (m) — 지침 표 3.3 값 <input data-k="signGap" inputmode="numeric" placeholder="원문 확인 후 입력"></label>
+    </div>
+  </section>
+  </div>
+
+  <div class="colB">
+  <section id="sResult">
+    <h2>④ 계산 결과</h2>
+    <div id="resBox"></div>
+  </section>
+
+  <section id="sLaw">
+    <h2>⑤ 절차와 근거</h2>
+    <div id="lawBox"></div>
+  </section>
+
+  <section id="sContact">
+    <h2>⑥ 연락처</h2>
+    <p class="small muted">전화번호는 서버로 보내지 않고 이 기기 브라우저에만 저장합니다.</p>
+    <div id="contacts"></div>
+    <div class="row"><select id="newRole" aria-label="구분"><option>차단업체</option><option>교량점검차</option><option>고소작업차</option><option>관할 경찰서</option><option>도로관리청</option><option>기타</option></select><button class="ghost" id="addContact">연락처 추가</button></div>
+  </section>
+
+  <section id="sPdf">
+    <h2>⑦ 도로차단계획서</h2>
+    <p class="small muted">누르면 인쇄 화면이 열립니다. 인쇄 창에서 ‘PDF로 저장’을 고르세요. 지도 캡처는 넣지 않고 도식과 좌표·지도 링크를 넣습니다.</p>
+    <button class="primary wide" id="pdfBtn">계획서 PDF 만들기</button>
+    <p class="small muted">최종 판단과 점용·신고 등 허가 신청은 점검자가 합니다. 이 프로그램의 값은 참고용입니다.</p>
+  </section>
+  </div>
+  </div>
+</main>
+<div id="report" aria-hidden="true"></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
