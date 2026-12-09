@@ -24,3 +24,5 @@ a.tile:active{background:#eef3fa}
 .updates .ulist{overflow-y:auto;overscroll-behavior:contain;cursor:grab;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .updates .ulist.drag{cursor:grabbing;user-select:none}
 .updates .hint{margin:6px 0 0;font-size:11.5px;color:var(--mut)}
+
+.tile .pic{display:block;width:100%;height:auto;aspect-ratio:320/140;border-radius:10px;border:1px solid var(--line);margin-bottom:4px;background:#e8f0f8}

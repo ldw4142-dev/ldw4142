@@ -9,6 +9,7 @@
     const card = el(hasKids ? 'div' : 'a', 'tile');
     if (!hasKids) card.href = t.href;
     if (t.no) card.append(el('span', 'no', t.no));
+    if (t.icon) { const im = el('img', 'pic'); im.src = 'img/' + t.icon + '.svg'; im.alt = ''; im.width = 320; im.height = 140; card.append(im); }
     card.append(el('h2', '', t.title));
     if (t.desc) card.append(el('p', '', t.desc));
     if (hasKids) {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="드론 촬영 일러스트">
+<rect width="320" height="140" fill="#e8f0f8"/>
+<rect y="118" width="320" height="22" fill="#cfe2f1"/>
+<rect x="30" y="96" width="260" height="10" fill="#14233b"/><rect x="30" y="106" width="260" height="7" fill="#8da2b8"/>
+<g fill="#c9d1db" stroke="#14233b" stroke-width="2"><rect x="80" y="113" width="12" height="12"/><rect x="154" y="113" width="12" height="12"/><rect x="228" y="113" width="12" height="12"/></g>
+<polygon points="160,52 122,96 198,96" fill="#f08a24" fill-opacity=".28"/>
+<g stroke="#f08a24" stroke-width="2" stroke-dasharray="4 4"><path d="M160 52L122 96"/><path d="M160 52L198 96"/></g>
+<g transform="translate(160 36)">
+<path d="M-42 -6l30 8M42 -6l-30 8" stroke="#14233b" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="-44" cy="-10" rx="18" ry="4" fill="#1d5b88"/><ellipse cx="44" cy="-10" rx="18" ry="4" fill="#1d5b88"/>
+<rect x="-6" y="-8" width="1" height="1" fill="none"/>
+<rect x="-18" y="0" width="36" height="14" rx="7" fill="#14233b"/>
+<circle cx="0" cy="17" r="6" fill="#fff" stroke="#14233b" stroke-width="2"/><circle cx="0" cy="17" r="2.5" fill="#1d5b88"/>
+</g>
+</svg>

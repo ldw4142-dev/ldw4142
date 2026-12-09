@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" role="img" aria-label="도로 차단 일러스트">
+<rect width="320" height="140" fill="#e8f0f8"/>
+<rect y="40" width="320" height="100" fill="#dfe6ee"/>
+<polygon points="96,140 224,140 184,40 136,40" fill="#4a5568"/>
+<path d="M160 138V44" stroke="#fff" stroke-width="3" stroke-dasharray="10 9"/>
+<g stroke="#14233b" stroke-width="1.5"><rect x="108" y="82" width="104" height="14" rx="2" fill="#fff"/>
+<path d="M120 82l-10 14M140 82l-10 14M160 82l-10 14M180 82l-10 14M200 82l-10 14" stroke="#f08a24" stroke-width="6" fill="none"/></g>
+<rect x="108" y="82" width="104" height="14" rx="2" fill="none" stroke="#14233b" stroke-width="1.5"/>
+<rect x="114" y="96" width="5" height="14" fill="#14233b"/><rect x="201" y="96" width="5" height="14" fill="#14233b"/>
+<g><polygon points="48,124 74,124 61,92" fill="#f08a24" stroke="#14233b" stroke-width="1.5"/><rect x="43" y="124" width="36" height="6" rx="1" fill="#14233b"/><path d="M53 111h16" stroke="#fff" stroke-width="4"/></g>
+<g><polygon points="246,124 272,124 259,92" fill="#f08a24" stroke="#14233b" stroke-width="1.5"/><rect x="241" y="124" width="36" height="6" rx="1" fill="#14233b"/><path d="M251 111h16" stroke="#fff" stroke-width="4"/></g>
+<rect x="150" y="8" width="20" height="28" fill="#8da2b8"/>
+<rect x="124" y="6" width="72" height="30" rx="5" fill="#1d5b88" stroke="#14233b" stroke-width="2"/>
+<path d="M140 21h38m-10-9 10 9-10 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
