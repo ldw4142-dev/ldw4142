@@ -17,3 +17,10 @@ a.tile:active{background:#eef3fa}
 .muted{color:var(--mut);font-size:12px;margin-top:16px}code{background:#e6eaf0;border-radius:4px;padding:0 4px}
 @media(max-width:380px){.grid{grid-template-columns:1fr}}
 .updates{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.updates:empty{display:none}.updates h2{margin:0 0 8px;font-size:15px}.updates ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.updates li{display:flex;gap:10px;font-size:13px}.updates time{flex:none;color:var(--mut);width:38px}.updates b,.updates a{font-weight:600;color:inherit}.updates a{color:var(--pri)}.updates p{margin:2px 0 0;color:var(--mut)}
+
+/* 넓은 화면(PC·갤럭시탭 가로)에서는 양옆 빈 공간을 쓴다. 폰(760px 미만)은 기존 그대로. */
+@media(min-width:760px){body.home main{max-width:1480px}body.home .grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){body.home .home-wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}body.home .updates{margin-top:0;position:sticky;top:12px}}
+.updates .ulist{overflow-y:auto;overscroll-behavior:contain;cursor:grab;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.updates .ulist.drag{cursor:grabbing;user-select:none}
+.updates .hint{margin:6px 0 0;font-size:11.5px;color:var(--mut)}

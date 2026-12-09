@@ -4,11 +4,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans
 header{background:#14233b;color:#fff;padding:14px 16px}
 h1{margin:0;font-size:19px}.sub{font-size:12px;opacity:.8}
 .back{color:#cfe0f7;font-size:12px;text-decoration:none;display:inline-block;margin-bottom:2px}
-main{max-width:1180px;margin:0 auto;padding:12px}
+main{max-width:1680px;margin:0 auto;padding:12px}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 6px}
-.cols{display:block}
-@media(min-width:900px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.map{height:380px}}
+/* 폰·좁은 화면: 한 열(섹션 순서는 order로 유지). 900px 이상 2열, 1300px 이상 3열 */
+.cols{display:flex;flex-direction:column}
+.colA,.colB,.colC{display:contents}
+#sMap{order:1}#sRoad{order:2}#sBlock{order:3}#sResult{order:4}#sLaw{order:5}#sContact{order:6}#sPdf{order:7}
+@media(min-width:900px){
+  .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .colA,.colB{display:block}.colA section,.colB section{margin-bottom:12px}
+  .colC{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.colC section{margin-bottom:0}
+  .map{height:400px}
+}
+@media(min-width:1300px){
+  .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .colC{display:block;grid-column:auto}.colC section{margin-bottom:12px}
+  .map{height:440px}
+}
 button{font:inherit;cursor:pointer;min-height:44px}
 input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;background:var(--bg);color:var(--ink);min-height:40px}
 label{display:block;font-size:13px;color:var(--mut)}

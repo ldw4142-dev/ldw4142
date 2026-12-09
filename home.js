@@ -31,8 +31,8 @@
     const box = document.getElementById('updates');
     if (u.items && u.items.length) {
       box.append(el('h2', '', '최근 업데이트'));
-      const ul = el('ul');
-      u.items.slice(0, 8).forEach((it) => {
+      const ul = el('ul', 'ulist');
+      u.items.slice(0, 40).forEach((it) => {
         const li = el('li');
         li.append(el('time', '', it.date.slice(5).replace('-', '/')));
         const b = el(it.href ? 'a' : 'b', '', it.title); if (it.href) b.href = it.href;
@@ -41,6 +41,24 @@
         li.append(d); ul.append(li);
       });
       box.append(ul);
+      // 처음에는 5개만 보이게 높이를 제한하고, 나머지는 스크롤(마우스 드래그·터치)로 본다.
+      const SHOW = 5, items = ul.children;
+      let hint = null;
+      const fit = () => {
+        ul.style.maxHeight = '';
+        if (items.length > SHOW) {
+          const top = ul.getBoundingClientRect().top, last = items[SHOW - 1].getBoundingClientRect().bottom;
+          ul.style.maxHeight = Math.ceil(last - top + 4) + 'px';
+          if (!hint) { hint = el('p', 'hint', `최근 ${SHOW}개만 보입니다. 아래로 드래그하거나 스크롤하면 이전 ${items.length - SHOW}개가 보입니다.`); box.append(hint); }
+        }
+      };
+      fit(); addEventListener('resize', fit);
+      let sy = 0, st = 0, down = false, moved = false;
+      ul.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; sy = e.clientY; st = ul.scrollTop; });
+      addEventListener('pointermove', (e) => { if (!down) return; const dy = e.clientY - sy; if (Math.abs(dy) > 4) { moved = true; ul.classList.add('drag'); } if (moved) ul.scrollTop = st - dy; });
+      addEventListener('pointerup', () => { if (!down) return; down = false; ul.classList.remove('drag'); });
+      ul.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+      ul.addEventListener('dragstart', (e) => e.preventDefault());
     }
   } catch (e) { /* updates.json 없으면 생략 */ }
 })();
