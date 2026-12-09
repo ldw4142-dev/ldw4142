@@ -7,6 +7,9 @@
 - `field/` — ① 현장 손상기록(폰 어플, PWA)
 - `nde/` — ② 비파괴 · 수량산출 (규칙은 `nde/rules/*.json`)
 - `log/` — ② 비파괴 · 데이터 정리 (수량산출 결과에 맞춰 위치·값 기록, 엑셀 내보내기)
+- `roadblock/` — ③ 도로차단계획 (규칙은 `roadblock/rules/*.json`)
+- `drone/` — ④ 드론 촬영 (비행 전 판정·신청 방법·일정, 규칙은 `drone/rules/drone.json`)
+- `gps/` — ⑤ GPS 측량 (옹벽 측점 가이드·계획표·기록표, 규칙은 `gps/rules/gps.json`)
 - `lib/` — 공용(zip·xlsx)
 - `sw.js`(맨 위) — 예전에 맨 위에 설치된 현장 어플 서비스워커를 정리하는 용도. 지우지 말 것.
 

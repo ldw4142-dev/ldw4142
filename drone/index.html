@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>드론 촬영</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>드론 촬영</h1>
+  <div class="sub">비행승인·항공촬영 신청 판정, 신청 방법, 일정 (시험판)</div>
+</header>
+<main>
+  <section id="sHead">
+    <div class="fields">
+      <label>프로젝트 <input data-k="project" placeholder="예: ○○국도 정기안전점검"></label>
+      <label>시설물명 <input data-k="facility" placeholder="예: 학야교"></label>
+    </div>
+    <div class="row"><button class="ghost" id="resetBtn" type="button">입력 지우기</button></div>
+  </section>
+
+  <div class="two">
+  <div class="colL">
+  <section id="sCond" class="sec-o1">
+    <h2>① 현장·비행 조건</h2>
+    <div class="fields">
+      <label>현장일 <input type="date" data-k="date"></label>
+      <label>시작 <input type="time" data-k="t1"></label>
+      <label>종료 <input type="time" data-k="t2"></label>
+    </div>
+    <div class="fields">
+      <label>위도 <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
+      <label>경도 <input data-k="lon" inputmode="decimal" placeholder="126.9780"></label>
+    </div>
+    <div class="row"><button class="ghost" id="gpsBtn" type="button">현재 위치로 채우기</button><span class="muted small" id="gpsMsg"></span></div>
+    <div class="fields">
+      <label>최대 비행고도 (m) <input data-k="alt" inputmode="decimal" placeholder="예: 80"></label>
+      <label>공역 (지도로 확인한 결과)
+        <select data-k="zone" id="zoneSel"></select>
+      </label>
+    </div>
+    <label class="ck"><input type="checkbox" data-k="night">야간 비행 또는 육안 밖 비행</label>
+    <label class="ck"><input type="checkbox" data-k="shoot">촬영 목적 (사진·영상)</label>
+    <label>비행 목적 <input data-k="purpose" placeholder="예: 교량 시설물 안전점검"></label>
+    <div class="btnrow">
+      <a class="btn" id="mapLink" target="_blank" rel="noopener">드론원스톱에서 공역 확인</a>
+    </div>
+    <p class="muted small">공역은 드론원스톱의 ‘지도로 확인하기’에서 위 좌표로 확인한 결과를 고르세요. 이 화면은 공역을 대신 판정하지 않습니다.</p>
+  </section>
+
+  <section id="sVal" class="sec-o5">
+    <h2>⑤ 신청서에 넣을 값</h2>
+    <p class="muted small">드론원스톱 신청서에 그대로 붙여 넣을 수 있게 모았습니다. 비어 있으면 위 칸에 먼저 입력하세요.</p>
+    <div id="valBox"></div>
+  </section>
+
+  <section id="sRig" class="sec-o6">
+    <h2>⑥ 기종·조종자 (나중에 입력)</h2>
+    <p class="muted small">비워 두어도 됩니다. 입력하면 판정에 반영되고, 이 기기 브라우저에만 저장합니다.</p>
+    <div class="fields">
+      <label>기체 모델명 <input data-r="model"></label>
+      <label>제작사 <input data-r="maker"></label>
+      <label>최대이륙중량 (kg) <input data-r="maxTakeoff" inputmode="decimal"></label>
+      <label>자체중량 (kg) <input data-r="selfWeight" inputmode="decimal"></label>
+      <label>규격 (가로×세로×높이 cm) <input data-r="size"></label>
+      <label>장치 신고번호 <input data-r="regNo"></label>
+      <label>조종자 이름 <input data-r="pilot"></label>
+      <label>자격 종류 <input data-r="licType"></label>
+      <label>자격번호 <input data-r="licNo"></label>
+      <label>회사 명의(영리 목적) 사용
+        <select data-r="business"><option value="">아직 모름</option><option value="yes">예</option><option value="no">아니오</option></select>
+      </label>
+      <label>보험 가입
+        <select data-r="insurance"><option value="">아직 모름</option><option value="yes">가입</option><option value="no">미가입</option></select>
+      </label>
+      <label>사용사업 등록
+        <select data-r="bizReg"><option value="">아직 모름</option><option value="yes">등록</option><option value="no">미등록</option></select>
+      </label>
+    </div>
+  </section>
+  </div>
+
+  <div class="colR">
+  <section id="sRes" class="sec-o2">
+    <h2>② 판정 (참고용)</h2>
+    <div id="resBox"></div>
+    <div class="btnrow">
+      <a class="btn" id="goOnestop" target="_blank" rel="noopener">드론원스톱 열기 (신청하러 가기)</a>
+      <button class="ghost" id="howBtn" type="button">신청 방법을 모르겠어요</button>
+    </div>
+    <p class="muted small">신청은 사용자가 직접 합니다. 이 화면은 신청을 대신하지 않고, 판정과 입력할 값만 정리합니다.</p>
+  </section>
+
+  <section id="sHow" class="sec-o3">
+    <h2>③ 신청 방법</h2>
+    <div id="howBox"></div>
+  </section>
+
+  <section id="sSch" class="sec-o4">
+    <h2>④ 신청 일정·체크리스트</h2>
+    <label>쉬는 날 추가 (공휴일, 날짜를 쉼표로) <input data-k="holidays" placeholder="2026-12-25, 2027-01-01"></label>
+    <div id="schBox"></div>
+    <div id="chkBox"></div>
+  </section>
+
+  <section id="sSrc" class="sec-o7">
+    <h2>⑦ 근거·확인 상태</h2>
+    <div id="statusNote" class="verdict warn"></div>
+    <div id="srcBox"></div>
+  </section>
+  </div>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

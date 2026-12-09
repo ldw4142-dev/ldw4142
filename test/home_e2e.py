@@ -15,8 +15,9 @@ with sync_playwright() as p:
     assert "안전진단 작업대" in pg.inner_text("h1")
     assert pg.locator(".tile").count() == 6, pg.locator(".tile").count()
     assert pg.locator("#updates li").count() >= 3
-    assert pg.locator(".tile.empty").count() == 3
+    assert pg.locator(".tile.empty").count() == 1
     assert pg.locator('a.tile:has-text("도로차단계획")').count() == 1
+    assert pg.locator('a.tile:has-text("드론 촬영")').count() == 1 and pg.locator('a.tile:has-text("GPS 측량")').count() == 1
     pg.screenshot(path="/tmp/home.png")
     assert pg.locator('.sublist a:has-text("정기안전점검")').count() == 1
     assert pg.locator('.sublist .soon:has-text("정밀안전점검·정밀안전진단")').count() == 1

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GPS 측량</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>GPS 측량</h1>
+  <div class="sub">옹벽 측점 위치 가이드, 사용 순서, 현장 기록표 (시험판)</div>
+</header>
+<main>
+  <section id="sHead">
+    <div class="fields">
+      <label>프로젝트 <input data-k="project" placeholder="예: ○○시 옹벽 정기안전점검"></label>
+      <label>시설물명 <input data-k="facility" placeholder="예: 보강토옹벽"></label>
+      <label>시설물 종류
+        <select data-k="kind" id="kindSel"></select>
+      </label>
+    </div>
+  </section>
+
+  <div class="two">
+  <div class="colL">
+  <section class="sec-o1" id="sEq">
+    <h2>① 장비 (나중에 입력)</h2>
+    <p class="muted small">비워 두어도 됩니다. 이 기기 브라우저에만 저장합니다.</p>
+    <div class="fields">
+      <label>장비명 <input data-k="eqName"></label>
+      <label>좌표계 <input data-k="crs" placeholder="적용 기준에 맞춰"></label>
+      <label>보정 방식 <input data-k="corr"></label>
+      <label>안테나 높이 (m) <input data-k="ant" inputmode="decimal"></label>
+    </div>
+    <label>메모 <textarea data-k="memo" rows="2"></textarea></label>
+  </section>
+
+  <section class="sec-o3" id="sGuide">
+    <h2>③ 측점 위치 가이드</h2>
+    <div id="guideBox"></div>
+  </section>
+
+  <section class="sec-o5" id="sRec">
+    <h2>⑤ 현장 기록표</h2>
+    <p class="muted small">측량 장비에서 읽은 값을 직접 입력하세요. 휴대폰 위치는 측량 값이 아니므로 넣지 않습니다.</p>
+    <div class="fields">
+      <label>측점명 <input id="rName" list="stList" placeholder="T01"></label>
+      <label>상태
+        <select id="rState"><option>고정(FIX)</option><option>부유(FLOAT)</option><option>단독</option><option>기타</option></select>
+      </label>
+      <label>좌표 ① (경도·X) <input id="rC1" inputmode="decimal"></label>
+      <label>좌표 ② (위도·Y) <input id="rC2" inputmode="decimal"></label>
+      <label>표고 (m) <input id="rZ" inputmode="decimal"></label>
+      <label>비고 <input id="rMemo"></label>
+    </div>
+    <datalist id="stList"></datalist>
+    <div class="row"><button class="primary" id="addRow" type="button">기록 추가</button><button class="ghost" id="csvRec" type="button">기록표 CSV</button><button class="danger" id="clrRec" type="button">기록 모두 지우기</button></div>
+    <div id="recBox"></div>
+  </section>
+  </div>
+
+  <div class="colR">
+  <section class="sec-o2" id="sPlan">
+    <h2>② 측점 계획표</h2>
+    <p class="muted small">연장과 간격은 적용 지침으로 정해 입력하세요. 값이 있어야 표가 만들어집니다.</p>
+    <div class="fields">
+      <label>옹벽 연장 (m) <input data-k="len" inputmode="decimal"></label>
+      <label>측점 간격 (m) <input data-k="gap" inputmode="decimal"></label>
+    </div>
+    <div id="typeBox"></div>
+    <div id="planBox"></div>
+    <div class="row"><button class="ghost" id="toRec" type="button">기록표로 보내기</button><button class="ghost" id="csvPlan" type="button">계획표 CSV</button></div>
+  </section>
+
+  <section class="sec-o4" id="sSteps">
+    <h2>④ GPS 사용 순서</h2>
+    <div id="stepBox"></div>
+  </section>
+
+  <section class="sec-o6" id="sNote">
+    <h2>확인 상태</h2>
+    <div id="statusNote" class="verdict warn"></div>
+  </section>
+  </div>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
