@@ -1,0 +1,38 @@
+(async function () {
+  const { el, icon, chip, loadCfg, drawSite, buildNav } = WB;
+  const cfg = await loadCfg('../');
+  const id = new URLSearchParams(location.search).get('id');
+  const t = (cfg.tasks || []).find((x) => x.id === id) || (cfg.tasks || [])[0];
+  const main = document.getElementById('main');
+  buildNav(document.getElementById('nav'), cfg, '../', t ? t.id : '');
+  if (!t) { main.append(el('p', 'muted', '업무 정보를 불러오지 못했습니다.')); return; }
+  document.title = t.title + ' · ' + (cfg.title || '');
+  document.getElementById('title').textContent = t.title;
+
+  const site = el('section', 'site'); main.append(site); drawSite(site, false);
+  const top = el('div', 'meta'); top.append(el('span', 'chip', t.basis), el('span', 'chip soft', '주기 ' + t.cycle)); main.append(top);
+  main.append(el('p', 'defn', t.defn));
+
+  const cols = el('div', 'tcols');
+  const left = el('div', 'tleft');
+  (t.phases || []).forEach((ph, k) => {
+    const sec = el('section', 'grp');
+    const hd = el('div', 'gh'); hd.append(el('span', 'gn', k + 1), el('h2', '', ph.title)); sec.append(hd);
+    const list = el('div', 'plist');
+    ph.programs.forEach((p) => {
+      const open = p.href && p.status !== 'na';
+      const c = el(open ? 'a' : 'div', 'prog' + (p.status === 'na' ? ' off' : '') + (open ? '' : ' nolink'));
+      if (open) c.href = '../' + p.href;
+      const ib = el('span', 'ibox'); ib.append(icon(p.icon, 22));
+      const tx = el('span', 'ptx'); tx.append(el('b', '', p.title), el('small', '', p.desc));
+      c.append(ib, tx, chip(p.status)); list.append(c);
+    });
+    sec.append(list); left.append(sec);
+  });
+  const right = el('div', 'tright');
+  const box = (h, items) => { const b = el('section', 'card'); b.append(el('h2', '', h)); const ul = el('ul'); items.forEach((x) => ul.append(el('li', '', x))); b.append(ul); return b; };
+  right.append(box('필수 입력 항목', t.inputs), box('산출물', t.outputs));
+  const ck = box('검수 때 확인 (2026 개정 반영)', t.check); ck.append(el('p', 'note', '개정 안내 자료 기준입니다. 현행 원문 대조 전이라 확인이 필요합니다.')); right.append(ck);
+  const jd = el('section', 'card'); jd.append(el('h2', '', '판정·등급'), el('p', '', t.judge), el('p', 'note', '안전등급 정의와 조치 기준은 시행령 별표를 따릅니다. 최종 판단은 점검자 몫입니다.')); right.append(jd);
+  cols.append(left, right); main.append(cols);
+})();

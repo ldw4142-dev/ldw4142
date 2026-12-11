@@ -1,0 +1,61 @@
+// 홈과 업무 화면이 같이 쓰는 도우미(DOM 만들기, 아이콘, 왼쪽 메뉴, 오늘 현장 카드)
+window.WB = (function () {
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
+  const NS = 'http://www.w3.org/2000/svg';
+  const ICONS = {
+    damage: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    nde: '<rect x="3" y="7" width="14" height="10" rx="1"/><circle cx="7" cy="14" r="1"/><circle cx="12" cy="14" r="1"/><path d="M19 9a4 4 0 0 1 0 6"/>',
+    road: '<path d="M8 21 10 3M16 21 14 3M12 6v3M12 12v3M12 18v2"/>',
+    drone: '<circle cx="12" cy="12" r="2.5"/><path d="M9.8 10.2 6.5 6.5M14.2 10.2l3.3-3.7M9.8 13.8l-3.3 3.7M14.2 13.8l3.3 3.7"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
+    gps: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'
+  };
+  const icon = (name, size) => {
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8');
+    s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = ICONS[name] || ICONS.doc; return s;
+  };
+  const STATUS = { ok: '사용 가능', beta: '시험판', tool: '작성기', soon: '준비 중', design: '설계안', na: '해당 없음' };
+  const chip = (st) => el('span', 'chip st-' + st, STATUS[st] || st);
+  const loadCfg = async (base) => { try { return await (await fetch(base + 'tiles.json', { cache: 'no-cache' })).json(); } catch (e) { return { tasks: [], tools: [] }; } };
+
+  // 오늘 현장(모든 프로그램이 같은 값을 불러다 쓰도록 localStorage 'site.v1'에 저장, 서버로 보내지 않음)
+  const KEY = 'site.v1';
+  const load = () => { try { return Object.assign({ name: '', facility: '', date: '' }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { name: '', facility: '', date: '' }; } };
+  const drawSite = (site, editing) => {
+    const s = load(); site.textContent = '';
+    site.append(el('div', 'lbl', '오늘 현장'));
+    if (!editing) {
+      const filled = s.name || s.facility || s.date;
+      site.append(el('div', 'sname', filled ? ([s.name, s.facility].filter(Boolean).join(' · ') || '현장명 없음') : '아직 고르지 않았습니다'));
+      site.append(el('div', 'ssub', filled ? ('점검일 ' + (s.date || '미입력')) : '한 번 입력하면 드론 촬영 등 프로그램 입력 칸에 자동으로 들어갑니다.'));
+      const b = el('button', 'lnk', filled ? '현장 바꾸기' : '현장 입력'); b.type = 'button'; b.onclick = () => drawSite(site, true); site.append(b);
+      return;
+    }
+    const f = el('form', 'sform');
+    const mk = (id, label, type, val) => { const l = el('label'); l.append(el('span', '', label)); const i = el('input'); i.id = id; i.type = type; i.value = val; l.append(i); f.append(l); };
+    mk('sName', '현장명', 'text', s.name); mk('sFac', '시설물명', 'text', s.facility); mk('sDate', '점검일', 'date', s.date);
+    const row = el('div', 'srow');
+    const ok = el('button', 'pri', '저장'); ok.type = 'submit';
+    const no = el('button', 'sec', '취소'); no.type = 'button'; no.onclick = () => drawSite(site, false);
+    row.append(ok, no); f.append(row);
+    f.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem(KEY, JSON.stringify({ name: f.sName.value.trim(), facility: f.sFac.value.trim(), date: f.sDate.value })); } catch (err) { /* 저장 불가 시 무시 */ } drawSite(site, false); };
+    site.append(f);
+  };
+
+  // 왼쪽 메뉴: 홈 / 업무 3개 / 공통 도구. base는 이 페이지에서 홈까지 가는 상대 경로('' 또는 '../')
+  const buildNav = (nav, cfg, base, cur) => {
+    nav.append(el('div', 'brand ttl', cfg.title || ''), el('div', 'brandsub', '(주)KG엔지니어링'));
+    const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
+    nav.append(a(base || './', '홈', null, cur === 'home'));
+    const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무'));
+    (cfg.tasks || []).forEach((t) => g1.append(a(base + 'task/?id=' + t.id, t.title, null, cur === t.id)));
+    nav.append(g1);
+    const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '공통 도구'));
+    (cfg.tools || []).forEach((t) => g2.append(a(base + t.href, t.title, t.icon, false)));
+    nav.append(g2);
+  };
+  return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav };
+})();

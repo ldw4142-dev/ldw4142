@@ -1,76 +1,328 @@
 {
  "title": "안전진단 작업대",
- "slots": 6,
- "groups": [
+ "slots": 3,
+ "tasks": [
   {
+   "id": "periodic",
    "no": 1,
-   "title": "현장 가기 전",
-   "tiles": [
+   "title": "정기안전점검",
+   "basis": "시행규칙 제2조제1호 · 법 제11조",
+   "cycle": "반기에 1회 이상 (D·E등급은 연 3회 이상)",
+   "defn": "외관조사 수준으로 시설물 상태를 판단하고, 점검 당시 사용요건을 만족하는지 확인합니다.",
+   "phases": [
     {
-     "title": "도로차단계획",
-     "desc": "현장조사 때 도로 차단 구간·안전시설 수량·근거·연락처·계획서(PDF)",
-     "href": "roadblock/",
-     "icon": "road"
-    },
-    {
-     "title": "드론 촬영",
-     "desc": "비행승인·항공촬영 신청 판정, 드론원스톱 연결, 신청 방법·일정",
-     "href": "drone/",
-     "icon": "drone"
-    }
-   ]
-  },
-  {
-   "no": 2,
-   "title": "현장에서",
-   "tiles": [
-    {
-     "title": "GPS 측량",
-     "desc": "옹벽 측점 위치 가이드, 사용 순서, 현장 기록표(CSV)",
-     "href": "gps/",
-     "icon": "gps"
-    },
-    {
-     "title": "현장 손상기록",
-     "desc": "현장 손상 사진·내용 기록, 전차 손상과 비교",
-     "children": [
+     "title": "현장 가기 전",
+     "programs": [
       {
-       "no": 1,
-       "title": "정기안전점검",
+       "title": "도로차단계획",
+       "desc": "공통 도구 · 필요할 때",
+       "icon": "road",
+       "status": "beta",
+       "href": "roadblock/"
+      },
+      {
+       "title": "드론 촬영",
+       "desc": "공통 도구 · 필요할 때",
+       "icon": "drone",
+       "status": "beta",
+       "href": "drone/"
+      },
+      {
+       "title": "전차 손상 대장 준비",
+       "desc": "전차보고서에서 손상 읽기",
+       "icon": "doc",
+       "status": "soon"
+      }
+     ]
+    },
+    {
+     "title": "현장에서",
+     "programs": [
+      {
+       "title": "현장 손상기록",
+       "desc": "전차 손상과 비교, 4분류 선택",
+       "icon": "damage",
+       "status": "ok",
        "href": "periodic/"
       },
       {
-       "no": 2,
-       "title": "정밀안전점검·정밀안전진단",
-       "soon": true
+       "title": "정기점검표 입력",
+       "desc": "세부지침 서식 기준",
+       "icon": "doc",
+       "status": "tool"
       }
-     ],
-     "icon": "damage"
+     ]
+    },
+    {
+     "title": "현장 후",
+     "programs": [
+      {
+       "title": "보고서 초안",
+       "desc": "작성기에서 hwpx 생성",
+       "icon": "doc",
+       "status": "tool"
+      },
+      {
+       "title": "비파괴",
+       "desc": "정기안전점검은 재료시험 기준이 없음 (공통편 4.4.2 가)",
+       "icon": "nde",
+       "status": "na"
+      }
+     ]
     }
-   ]
+   ],
+   "inputs": [
+    "시설물 종별 (1·2종 / 3종 / 기타)",
+    "점검일 · 점검자",
+    "전차 손상 대장",
+    "금회 손상 (부재 · 종류 · 규격 · 사진번호)",
+    "점검표 항목 · 조치"
+   ],
+   "outputs": [
+    "정기점검표",
+    "전차 대비 4분류 비교표",
+    "조치·유지관리 의견",
+    "사진"
+   ],
+   "check": [
+    "전차 손상 수 = 대장 수 = 비교표 수 = 보고서 수",
+    "다음 점검 시기는 완료한 달의 마지막 날 기준 (2026.8.28~)",
+    "설계·시공·감리 참여자(계열 포함)는 대행 불가 (2026.8.28~)"
+   ],
+   "judge": "보수됨 · 진전 · 변화없음 · 신규는 점검자가 정합니다."
   },
   {
-   "no": 3,
-   "title": "현장 후",
-   "tiles": [
+   "id": "precise-check",
+   "no": 2,
+   "title": "정밀안전점검",
+   "basis": "시행규칙 제2조제2호 · 시행령 제8조",
+   "cycle": "건축물 외 시설물: A 3년 · B·C 2년 · D·E 1년에 1회 이상",
+   "defn": "외관조사에 측정·시험장비 조사를 더해 주요부재의 상태까지 확인합니다.",
+   "phases": [
     {
-     "title": "비파괴",
-     "desc": "비파괴시험 수량산출·정리",
-     "children": [
+     "title": "현장 가기 전",
+     "programs": [
       {
-       "no": 1,
-       "title": "수량산출",
+       "title": "과업·수량 확인",
+       "desc": "기본과업 · 선택과업, 시설물편 기준",
+       "icon": "doc",
+       "status": "soon"
+      },
+      {
+       "title": "도로차단계획",
+       "desc": "공통 도구",
+       "icon": "road",
+       "status": "beta",
+       "href": "roadblock/"
+      },
+      {
+       "title": "드론 촬영",
+       "desc": "공통 도구",
+       "icon": "drone",
+       "status": "beta",
+       "href": "drone/"
+      }
+     ]
+    },
+    {
+     "title": "현장에서",
+     "programs": [
+      {
+       "title": "현장 손상기록",
+       "desc": "외관조사 · 전차 비교",
+       "icon": "damage",
+       "status": "soon"
+      },
+      {
+       "title": "GPS 측량",
+       "desc": "옹벽 측점 기록",
+       "icon": "gps",
+       "status": "beta",
+       "href": "gps/"
+      },
+      {
+       "title": "비파괴 시험 기록",
+       "desc": "현장 시험값 기록·정리 (반발경도·탄산화 등)",
+       "icon": "nde",
+       "status": "ok",
+       "href": "log/"
+      }
+     ]
+    },
+    {
+     "title": "현장 후",
+     "programs": [
+      {
+       "title": "비파괴 수량산출 · 정리",
+       "desc": "시설물편 표 기준",
+       "icon": "nde",
+       "status": "ok",
        "href": "nde/"
       },
       {
-       "no": 2,
-       "title": "데이터 정리",
-       "href": "log/"
+       "title": "외관조사망도 합본",
+       "desc": "여러 장 PDF를 하나로",
+       "icon": "doc",
+       "status": "soon"
+      },
+      {
+       "title": "부재별 상태평가 · 보고서",
+       "desc": "A~E 등급",
+       "icon": "doc",
+       "status": "tool"
       }
-     ],
-     "icon": "nde"
+     ]
     }
-   ]
+   ],
+   "inputs": [
+    "과업 내용 (기본 · 선택)",
+    "적용 세부지침 시설물편",
+    "시설물 제원 (연장 · 경간 · 구조형식)",
+    "외관조사 손상 (위치 · 규격 · 사진)",
+    "비파괴 시험 위치 · 값"
+   ],
+   "outputs": [
+    "외관조사망도",
+    "비파괴 결과표",
+    "부재별 상태평가표",
+    "사진첩 · 보고서"
+   ],
+   "check": [
+    "외관조사망도 = 외관조사 결과표 (중요평가항목)",
+    "시험 위치·수량 산정 근거, 제외한 과업은 공문 첨부",
+    "준공 30년 경과 2·3종이 C·D·E면 정밀안전진단 의무",
+    "다음 시기는 완료한 달의 마지막 날 기준"
+   ],
+   "judge": "부재별 상태평가 후 시설물 안전등급(A~E)을 지정합니다."
+  },
+  {
+   "id": "diagnosis",
+   "no": 3,
+   "title": "정밀안전진단",
+   "basis": "법 제2조제6호 · 법 제12조",
+   "cycle": "A 6년 · B·C 5년 · D·E 4년에 1회 이상 (최초 시기는 확인 필요)",
+   "defn": "결함의 원인과 구조적 안전성을 조사·측정·평가하고, 보수·보강 방법을 제시합니다.",
+   "phases": [
+    {
+     "title": "현장 가기 전",
+     "programs": [
+      {
+       "title": "과업·수량 확인",
+       "desc": "기본과업 · 선택과업",
+       "icon": "doc",
+       "status": "soon"
+      },
+      {
+       "title": "도로차단계획",
+       "desc": "공통 도구",
+       "icon": "road",
+       "status": "beta",
+       "href": "roadblock/"
+      },
+      {
+       "title": "드론 촬영",
+       "desc": "공통 도구",
+       "icon": "drone",
+       "status": "beta",
+       "href": "drone/"
+      }
+     ]
+    },
+    {
+     "title": "현장에서",
+     "programs": [
+      {
+       "title": "현장 손상기록",
+       "desc": "정밀한 외관조사",
+       "icon": "damage",
+       "status": "soon"
+      },
+      {
+       "title": "재료시험 · 비파괴",
+       "desc": "시설물편 진단 기준",
+       "icon": "nde",
+       "status": "ok",
+       "href": "nde/"
+      },
+      {
+       "title": "GPS 측량",
+       "desc": "필요할 때",
+       "icon": "gps",
+       "status": "beta",
+       "href": "gps/"
+      }
+     ]
+    },
+    {
+     "title": "현장 후",
+     "programs": [
+      {
+       "title": "안전성평가",
+       "desc": "구조해석 · 내하력",
+       "icon": "doc",
+       "status": "design"
+      },
+      {
+       "title": "원인분석 · 보수·보강방안",
+       "desc": "결함 원인과 방법 제시",
+       "icon": "doc",
+       "status": "design"
+      },
+      {
+       "title": "외관조사망도 합본 · 보고서",
+       "desc": "상태평가 + 안전성평가",
+       "icon": "doc",
+       "status": "soon"
+      }
+     ]
+    }
+   ],
+   "inputs": [
+    "과업 내용 (기본 · 선택)",
+    "설계도서 · 이력",
+    "재료시험 결과",
+    "구조해석 입력값 · 내하력 조건",
+    "결함 원인 · 보수·보강 검토"
+   ],
+   "outputs": [
+    "상태평가표 · 안전성평가 결과",
+    "원인분석 · 보수·보강방안",
+    "시험 결과표 · 사진첩",
+    "진단 보고서"
+   ],
+   "check": [
+    "중요평가항목: 외관조사 · 구조해석 · 내진성능평가 · 평가결과 (각 12점)",
+    "평가는 e-보고서 제출 후 1년 이내, 점수·40% 이하 항목 공개",
+    "중대한 결함: 통보 후 1년 내 착수, 착수 후 2년 내 완료",
+    "없는 부재(받침 등)는 상태평가에서 제외했는지"
+   ],
+   "judge": "상태평가와 안전성평가를 종합해 안전등급(A~E)을 지정합니다."
+  }
+ ],
+ "tools": [
+  {
+   "title": "도로차단계획",
+   "desc": "현장조사 때 도로 차단 구간·안전시설 수량·근거·연락처·계획서(PDF)",
+   "href": "roadblock/",
+   "icon": "road",
+   "phase": "현장 가기 전",
+   "status": "beta"
+  },
+  {
+   "title": "드론 촬영",
+   "desc": "비행승인·항공촬영 신청 판정, 드론원스톱 연결, 신청 방법·일정",
+   "href": "drone/",
+   "icon": "drone",
+   "phase": "현장 가기 전",
+   "status": "beta"
+  },
+  {
+   "title": "GPS 측량",
+   "desc": "옹벽 측점 위치 가이드, 사용 순서, 현장 기록표(CSV)",
+   "href": "gps/",
+   "icon": "gps",
+   "phase": "현장에서",
+   "status": "beta"
   }
  ]
 }
