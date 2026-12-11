@@ -1,63 +1,76 @@
 {
  "title": "안전진단 작업대",
  "slots": 6,
- "tiles": [
+ "groups": [
   {
    "no": 1,
-   "title": "현장 손상기록",
-   "desc": "현장 손상 사진·내용 기록, 전차 손상과 비교",
-   "children": [
+   "title": "현장 가기 전",
+   "tiles": [
     {
-     "no": 1,
-     "title": "정기안전점검",
-     "href": "periodic/"
+     "title": "도로차단계획",
+     "desc": "현장조사 때 도로 차단 구간·안전시설 수량·근거·연락처·계획서(PDF)",
+     "href": "roadblock/",
+     "icon": "road"
     },
     {
-     "no": 2,
-     "title": "정밀안전점검·정밀안전진단",
-     "soon": true
+     "title": "드론 촬영",
+     "desc": "비행승인·항공촬영 신청 판정, 드론원스톱 연결, 신청 방법·일정",
+     "href": "drone/",
+     "icon": "drone"
     }
-   ],
-   "icon": "damage"
+   ]
   },
   {
    "no": 2,
-   "title": "비파괴",
-   "desc": "비파괴시험 수량산출·정리",
-   "children": [
+   "title": "현장에서",
+   "tiles": [
     {
-     "no": 1,
-     "title": "수량산출",
-     "href": "nde/"
+     "title": "GPS 측량",
+     "desc": "옹벽 측점 위치 가이드, 사용 순서, 현장 기록표(CSV)",
+     "href": "gps/",
+     "icon": "gps"
     },
     {
-     "no": 2,
-     "title": "데이터 정리",
-     "href": "log/"
+     "title": "현장 손상기록",
+     "desc": "현장 손상 사진·내용 기록, 전차 손상과 비교",
+     "children": [
+      {
+       "no": 1,
+       "title": "정기안전점검",
+       "href": "periodic/"
+      },
+      {
+       "no": 2,
+       "title": "정밀안전점검·정밀안전진단",
+       "soon": true
+      }
+     ],
+     "icon": "damage"
     }
-   ],
-   "icon": "nde"
+   ]
   },
   {
    "no": 3,
-   "title": "도로차단계획",
-   "desc": "현장조사 때 도로 차단 구간·안전시설 수량·근거·연락처·계획서(PDF)",
-   "href": "roadblock/",
-   "icon": "road"
-  },
-  {
-   "no": 4,
-   "title": "드론 촬영",
-   "desc": "비행승인·항공촬영 신청 판정, 드론원스톱 연결, 신청 방법·일정",
-   "href": "drone/",
-   "icon": "drone"
-  },
-  {
-   "no": 5,
-   "title": "GPS 측량",
-   "desc": "옹벽 측점 위치 가이드, 사용 순서, 현장 기록표(CSV)",
-   "href": "gps/",
-   "icon": "gps"
+   "title": "현장 후",
+   "tiles": [
+    {
+     "title": "비파괴",
+     "desc": "비파괴시험 수량산출·정리",
+     "children": [
+      {
+       "no": 1,
+       "title": "수량산출",
+       "href": "nde/"
+      },
+      {
+       "no": 2,
+       "title": "데이터 정리",
+       "href": "log/"
+      }
+     ],
+     "icon": "nde"
+    }
+   ]
   }
  ]
 }

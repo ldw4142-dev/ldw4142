@@ -17,6 +17,7 @@
   const DEF = { project: '', facility: '', date: '', t1: '09:00', t2: '11:00', lat: '', lon: '', alt: '', zone: 'unknown', night: false, shoot: true, purpose: '', holidays: '' };
   const RIGDEF = { model: '', maker: '', maxTakeoff: '', selfWeight: '', size: '', regNo: '', pilot: '', licType: '', licNo: '', business: '', insurance: '', bizReg: '' };
   let S = Object.assign({}, DEF, store.get(KEY.draft, {}));
+  try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.project && st.name) S.project = st.name; if (!S.facility && st.facility) S.facility = st.facility; if ('date' in S && !S.date && st.date) S.date = st.date; } catch (e) { /* 오늘 현장 값이 없으면 그대로 */ }
   let RG = Object.assign({}, RIGDEF, store.get(KEY.rig, {}));
   let CK = store.get(KEY.chk, {});
   const LEVEL = { req: '필요', rec: '권장', ok: '불필요·해당 없음', check: '확인 필요', na: '해당 없음' };

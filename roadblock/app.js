@@ -14,6 +14,7 @@
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
   const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
+  try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.project && st.name) S.project = st.name; if (!S.facility && st.facility) S.facility = st.facility; if ('date' in S && !S.date && st.date) S.date = st.date; } catch (e) { /* 오늘 현장 값이 없으면 그대로 */ }
   let contacts = store.get('rbplan.contacts.v1', null);
   if (!contacts) contacts = ['차단업체', '교량점검차', '고소작업차', '관할 경찰서', '도로관리청'].map((r, i) => ({ id: 'c' + i, role: r, company: '', person: '', phone: '', memo: '' }));
   const ROADS = LAW.roads;

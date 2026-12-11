@@ -17,6 +17,7 @@
   const DEF = { project: '', facility: '', kind: 'wall', eqName: '', crs: '', corr: '', ant: '', memo: '', len: '', gap: '', types: Object.fromEntries(G.types.map((t) => [t.c, !!t.on])) };
   let S = Object.assign({}, DEF, store.get(KEY.draft, {}));
   S.types = Object.assign({}, DEF.types, S.types || {});
+  try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.project && st.name) S.project = st.name; if (!S.facility && st.facility) S.facility = st.facility; if ('date' in S && !S.date && st.date) S.date = st.date; } catch (e) { /* 오늘 현장 값이 없으면 그대로 */ }
   let rows = store.get(KEY.rows, []);
   const save = () => store.set(KEY.draft, S);
 

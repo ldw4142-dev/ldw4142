@@ -14,6 +14,7 @@ with sync_playwright() as p:
     pg.goto(base + "/"); pg.wait_for_selector(".tile")
     assert "안전진단 작업대" in pg.inner_text("h1")
     assert pg.locator(".tile").count() == 6, pg.locator(".tile").count()
+    assert pg.locator(".grp").count() == 3 and pg.locator(".gh h2").first.inner_text() == "현장 가기 전"
     assert pg.locator("#updates li").count() >= 3
     assert pg.locator(".tile.empty").count() == 1
     assert pg.locator('a.tile:has-text("도로차단계획")').count() == 1
@@ -33,6 +34,13 @@ with sync_playwright() as p:
     pg.click('a.back'); pg.wait_for_selector(".tile")
     assert pg.url.rstrip("/") == base
     assert pg.locator('.sublist a:has-text("데이터 정리")').count() == 1
+    # 오늘 현장: 저장하면 드론 촬영 입력 칸에 자동으로 들어간다
+    pg.goto(base + "/"); pg.wait_for_selector(".tile")
+    pg.click("#site .lnk"); pg.fill("#sName", "시험현장"); pg.fill("#sFac", "시험교"); pg.fill("#sDate", "2026-12-20"); pg.click("#site button[type=submit]")
+    assert "시험현장 · 시험교" in pg.inner_text("#site") and "2026-12-20" in pg.inner_text("#site")
+    pg.goto(base + "/drone/"); pg.wait_for_selector("input")
+    vals = pg.evaluate("[...document.querySelectorAll('input')].map(i => i.value)")
+    assert "시험현장" in vals and "시험교" in vals and "2026-12-20" in vals, vals
     b.close()
 assert not errs, errs
 print("작업대 e2e 통과")
