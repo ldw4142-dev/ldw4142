@@ -62,7 +62,8 @@
     items.forEach((it) => {
       const li = el('li'); const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!bag[it.id];
       cb.onchange = () => { if (cb.checked) bag[it.id] = J.ymd(new Date()); else delete bag[it.id]; save(); redraw(); };
-      lab.append(cb, el('span', '', it.t + (it.opt ? ' (필요 시)' : '')));
+      const tx = el('span', 'ctx'); tx.append(el('span', '', it.t + (it.opt ? ' (필요 시)' : '')), WB.basisTag(it));
+      lab.append(cb, tx);
       if (bag[it.id] && typeof bag[it.id] === 'string') lab.append(el('small', '', bag[it.id].slice(5).replace('-', '/')));
       li.append(lab);
       if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href; li.append(a); }
@@ -89,8 +90,8 @@
     // 오른쪽: 준비물 · 검수 · 차기 시기 · 메모
     const task = (cfg.tasks || []).find((t) => t.id === j.kind) || {};
     dynR.append(checklist('현장 준비물', (cfg.kit || []).filter((it) => J.applies(it, j.kind)), j.kit));
-    const rv = (task.check || []).concat(cfg.review || []).filter((x, i, a) => a.indexOf(x) === i).map((t, i) => ({ id: 'r' + i + '_' + t.length, t }));
-    dynR.append(checklist('검수 체크 (납품 전)', rv, j.review, '2026 개정 항목은 안내 자료 기준이며 현행 원문 대조 전입니다.'));
+    const rv = (task.check || []).concat(cfg.review || []).filter((x, i, a) => a.findIndex((y) => y.t === x.t) === i);
+    dynR.append(checklist('검수 체크 (납품 전)', rv, j.review, '항목마다 근거 수준을 표시했습니다. 지침·자료 기준 항목은 원문 쪽수 대조 전입니다.'));
 
     const nx = card('차기 점검 시기 (참고)');
     const g = el('div', 'sform');
@@ -98,10 +99,16 @@
     const l2 = el('label'); l2.append(el('span', '', '지정 등급')); const i2 = el('select'); GRADES.forEach((x) => i2.append(new Option(x || '선택', x, false, j.grade === x))); i2.onchange = () => { j.grade = i2.value; save(); redraw(); }; l2.append(i2); g.append(l2);
     nx.append(g);
     const r = J.nextDue(j.kind, j.grade, j.completed, cfg.cycles);
-    nx.append(el('p', 'big', r ? `${r.due} 까지` : '완료일과 등급을 넣으면 계산합니다'));
-    if (r) nx.append(el('p', 'note', `기준일 ${r.base}(완료한 달의 마지막 날) + ${r.months}개월`));
+    nx.append(el('p', 'big', r ? (r.from ? `${r.from} ~ ${r.due}` : `${r.due} 까지`) : '완료일과 등급을 넣으면 계산합니다'));
+    if (r) {
+      const why = r.rule === 'half' ? '반기에 1회 이상 → 다음 반기 안 (시행령 별표 3)'
+        : r.rule === 'season' ? `D·E등급은 해빙기·우기·동절기 전 각 1회 → ${r.text} (시행령 별표 3 비고 3)`
+          : `기준일 ${r.base}(완료한 달의 마지막 날) + ${r.months}개월 (시행령 별표 3, 2026.8.28 시행)`;
+      nx.append(el('p', 'note', why));
+    }
     nx.append(el('p', 'note', (cfg.cycles || {}).note || ''));
     dynR.append(nx);
+    dynR.append(WB.sourcesCard(cfg));
 
     const mm = card('메모 · 발주처 요청사항');
     const ta = el('textarea'); ta.rows = 5; ta.value = j.memo || ''; ta.oninput = () => { j.memo = ta.value; save(); }; mm.append(ta);

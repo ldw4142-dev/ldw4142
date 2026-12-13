@@ -11,6 +11,7 @@
 
   const site = el('section', 'site'); main.append(site); drawSite(site, false, '../', cfg.stages);
   const top = el('div', 'meta'); top.append(el('span', 'chip', t.basis), el('span', 'chip soft', '주기 ' + t.cycle)); main.append(top);
+  if (t.cycleB) main.append(el('p', 'note', '주기 근거: ' + t.cycleB));
   main.append(el('p', 'defn', t.defn));
 
   const cols = el('div', 'tcols');
@@ -29,12 +30,13 @@
     });
     sec.append(list); left.append(sec);
   });
-  if (t.naNote) left.append(el('p', 'note', '해당 없음 · ' + t.naNote.join(' / ')));
+  (t.naNote || []).forEach((x) => { const p = el('p', 'note', '해당 없음 · ' + (x.t || x)); if (x.lv) p.append(' ', WB.basisTag(x)); left.append(p); });
   const nb = el('a', 'btn'); nb.href = '../job/?new=1&kind=' + t.id; nb.textContent = '+ 이 업무로 새 과업 등록'; left.prepend(nb);
   const right = el('div', 'tright');
-  const box = (h, items) => { const b = el('section', 'card'); b.append(el('h2', '', h)); const ul = el('ul'); items.forEach((x) => ul.append(el('li', '', x))); b.append(ul); return b; };
+  const box = (h, items) => { const b = el('section', 'card'); b.append(el('h2', '', h)); const ul = el('ul'); items.forEach((x) => { const li = el('li', '', typeof x === 'string' ? x : x.t); if (x && x.lv) li.append(' ', WB.basisTag(x)); ul.append(li); }); b.append(ul); return b; };
   right.append(box('필수 입력 항목', t.inputs), box('산출물', t.outputs));
-  const ck = box('검수 때 확인 (2026 개정 반영)', t.check); ck.append(el('p', 'note', '개정 안내 자료 기준입니다. 현행 원문 대조 전이라 확인이 필요합니다.')); right.append(ck);
+  const ck = box('검수 때 확인 (2026 개정 반영)', t.check); ck.append(el('p', 'note', '법령 확인 항목은 시행령 원문에서, 지침·자료 기준 항목은 개정 안내 자료에서 확인했습니다.')); right.append(ck);
   const jd = el('section', 'card'); jd.append(el('h2', '', '판정·등급'), el('p', '', t.judge), el('p', 'note', '안전등급 정의와 조치 기준은 시행령 별표를 따릅니다. 최종 판단은 점검자 몫입니다.')); right.append(jd);
+  right.append(WB.sourcesCard(cfg));
   cols.append(left, right); main.append(cols);
 })();

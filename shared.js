@@ -91,5 +91,26 @@ window.WB = (function () {
     nav.append(g2);
     nav.append(a(base + 'updates/', '업데이트 기록', null, cur === 'updates'));
   };
-  return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav };
+  // 근거 표시: lv(law·doc·case·prac) 칩 + 근거 문구
+  const LV = { law: '법령 확인', doc: '지침·자료 기준', case: '평가 사례 참고', prac: '근거 없음(실무)' };
+  const basisTag = (it) => {
+    const w = el('span', 'basis');
+    if (!it || !it.lv) return w;
+    w.append(el('span', 'lv lv-' + it.lv, LV[it.lv] || it.lv));
+    if (it.b) w.append(el('small', 'bsrc', it.b));
+    return w;
+  };
+  const sourcesCard = (cfg) => {
+    const c = el('section', 'card srcs'); c.append(el('h2', '', '근거 표시와 출처'));
+    if (cfg.basisNote) c.append(el('p', 'note', cfg.basisNote));
+    const ul = el('ul');
+    (cfg.sources || []).forEach((s) => {
+      const li = el('li');
+      if (s.url) { const a = el('a', '', s.t); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } else li.append(el('span', '', s.t));
+      li.append(el('small', '', ' · 확인 ' + s.read)); ul.append(li);
+    });
+    c.append(ul); c.append(el('p', 'note', '세부지침 공통편·교량편·터널편 원문은 아직 쪽수까지 대조하지 않았습니다. 최종 판단과 책임은 책임기술자에게 있습니다.'));
+    return c;
+  };
+  return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav, basisTag, sourcesCard };
 })();

@@ -41,13 +41,29 @@
   }
   const ddayText = (n) => (n === null ? '' : n === 0 ? 'D-day' : n > 0 ? 'D-' + n : 'D+' + -n);
 
-  // 차기 점검 시기(참고): 완료한 달의 마지막 날 + 주기(개월). 주기 표는 tiles.json cycles.
+  // 차기 점검 시기(참고). 근거: 시행령 별표 3, 2026.8.28 시행 개정(기준일 = 완료한 달의 마지막 날).
+  // 정기안전점검 A·B·C: 반기에 1회 이상 → 다음 반기 말일까지.
+  // 정기안전점검 D·E: 해빙기·우기·동절기 전 각 1회(2~3월, 5~6월, 11~12월, 비고 3) → 다음 시기 창.
+  // 정밀안전점검·정밀안전진단: 완료한 달의 마지막 날 + 주기(개월).
   function nextDue(kind, grade, completed, cycles) {
-    const d = parse(completed); const m = cycles && cycles[kind] && cycles[kind][grade];
-    if (!d || !m) return null;
-    const base = new Date(d.getFullYear(), d.getMonth() + 1, 0); // 완료한 달의 마지막 날
+    const d = parse(completed); const rule = cycles && cycles[kind] && cycles[kind][grade];
+    if (!d || !rule) return null;
+    const y = d.getFullYear(), mo = d.getMonth() + 1; // 1~12
+    const base = new Date(y, mo, 0); // 완료한 달의 마지막 날
+    if (rule === 'half') {
+      const due = mo <= 6 ? new Date(y, 12, 0) : new Date(y + 1, 6, 0);
+      return { base: ymd(base), due: ymd(due), rule: 'half', text: '다음 반기 안' };
+    }
+    if (rule === 'season') {
+      const ss = cycles.seasons || [];
+      let w = ss.find((x) => x[0] > mo); let yy = y;
+      if (!w) { w = ss[0]; yy = y + 1; }
+      if (!w) return null;
+      return { base: ymd(base), from: ymd(new Date(yy, w[0] - 1, 1)), due: ymd(new Date(yy, w[1], 0)), rule: 'season', text: w[2] };
+    }
+    const m = Number(rule); if (!m) return null;
     const due = new Date(base.getFullYear(), base.getMonth() + m + 1, 0); // m개월 뒤 같은 달 말일
-    return { base: ymd(base), due: ymd(due), months: m };
+    return { base: ymd(base), due: ymd(due), months: m, rule: 'months', text: m + '개월' };
   }
 
   function setActive(db, id) {

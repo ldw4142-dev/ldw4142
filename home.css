@@ -106,3 +106,13 @@ label.btn.sec{border-color:var(--line);color:var(--ink)}
 .ftype{flex:none;font:600 11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--mut);background:var(--bg)}
 .copy{min-height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{font-size:12.5px;color:var(--mut);margin:4px 0 0}
+/* v3 근거 표시 */
+.checks .ctx{display:flex;flex-direction:column;gap:2px}
+.basis{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px}
+.lv{display:inline-block;font-size:11px;line-height:1.4;padding:0 6px;border-radius:8px;border:1px solid var(--line);white-space:nowrap}
+.lv-law{background:var(--pri);border-color:var(--pri);color:#fff}
+.lv-doc{background:var(--soft);border-color:var(--soft);color:var(--pri)}
+.lv-case{background:#fff;color:var(--pri);border-color:var(--pri)}
+.lv-prac{background:transparent;color:var(--mut);border-style:dashed}
+.bsrc{font-size:11px;color:var(--mut)}
+.srcs ul{padding-left:18px}.srcs li{margin:4px 0;font-size:13px}.srcs a{word-break:break-all}
