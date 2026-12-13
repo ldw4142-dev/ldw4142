@@ -24,14 +24,46 @@ window.WB = (function () {
   // 오늘 현장(모든 프로그램이 같은 값을 불러다 쓰도록 localStorage 'site.v1'에 저장, 서버로 보내지 않음)
   const KEY = 'site.v1';
   const load = () => { try { return Object.assign({ name: '', facility: '', date: '' }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { name: '', facility: '', date: '' }; } };
-  const drawSite = (site, editing) => {
+  // 오늘 현장 카드: 과업(jobs.js)이 있으면 '진행 중 과업'을 고르고, 없으면 예전처럼 직접 입력합니다.
+  // base는 이 페이지에서 홈까지 가는 상대 경로, stages는 tiles.json의 공정 단계
+  const drawSite = (site, editing, base, stages) => {
+    base = base || ''; const J = window.JOBS;
     const s = load(); site.textContent = '';
     site.append(el('div', 'lbl', '오늘 현장'));
+    if (!editing && J) {
+      const db = J.load(); const j = db.jobs.find((x) => x.id === db.active);
+      if (j) {
+        const pr = J.progress(j, stages || []); const n = J.dday(j.due);
+        const top = el('div', 'srowtop');
+        const nm = el('a', 'sname'); nm.href = base + 'job/?id=' + j.id; nm.textContent = j.name || '이름 없는 과업';
+        top.append(nm);
+        if (n !== null) top.append(el('span', 'dd' + (n < 0 ? ' late' : n <= 7 ? ' near' : ''), '납품 ' + J.ddayText(n)));
+        site.append(top);
+        site.append(el('div', 'ssub', [s.facility, '현장조사 ' + (j.siteDate || '미정')].filter(Boolean).join(' · ')));
+        const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = pr.pct + '%'; bar.append(fill); site.append(bar);
+        site.append(el('div', 'ssub', pr.next ? `${pr.stage.title} · 다음: ${pr.next.t}` : '모든 공정을 마쳤습니다'));
+      } else {
+        site.append(el('div', 'sname', s.name ? [s.name, s.facility].filter(Boolean).join(' · ') : '아직 고르지 않았습니다'));
+        site.append(el('div', 'ssub', db.jobs.length ? '아래 과업 중 하나를 오늘 현장으로 고르세요.' : '과업을 등록하면 공정·마감·검수를 한곳에서 챙기고, 드론·도로차단·GPS 입력 칸에도 자동으로 들어갑니다.'));
+      }
+      if (db.jobs.length) {
+        const sel = el('select', 'ssel'); sel.setAttribute('aria-label', '오늘 현장 과업');
+        sel.append(new Option('과업 고르기', ''));
+        J.sorted(db, stages || []).forEach((x) => sel.append(new Option(x.name || '이름 없는 과업', x.id, false, x.id === db.active)));
+        sel.onchange = () => { if (sel.value) { J.setActive(db, sel.value); drawSite(site, false, base, stages); } };
+        site.append(sel);
+      }
+      const row = el('div', 'srow');
+      const add = el('a', 'lnk', '+ 새 과업'); add.href = base + 'job/?new=1'; row.append(add);
+      const quick = el('button', 'lnk', '직접 입력'); quick.type = 'button'; quick.onclick = () => drawSite(site, true, base, stages); row.append(quick);
+      site.append(row);
+      return;
+    }
     if (!editing) {
       const filled = s.name || s.facility || s.date;
       site.append(el('div', 'sname', filled ? ([s.name, s.facility].filter(Boolean).join(' · ') || '현장명 없음') : '아직 고르지 않았습니다'));
       site.append(el('div', 'ssub', filled ? ('점검일 ' + (s.date || '미입력')) : '한 번 입력하면 드론 촬영 등 프로그램 입력 칸에 자동으로 들어갑니다.'));
-      const b = el('button', 'lnk', filled ? '현장 바꾸기' : '현장 입력'); b.type = 'button'; b.onclick = () => drawSite(site, true); site.append(b);
+      const b = el('button', 'lnk', filled ? '현장 바꾸기' : '현장 입력'); b.type = 'button'; b.onclick = () => drawSite(site, true, base, stages); site.append(b);
       return;
     }
     const f = el('form', 'sform');
@@ -39,9 +71,9 @@ window.WB = (function () {
     mk('sName', '현장명', 'text', s.name); mk('sFac', '시설물명', 'text', s.facility); mk('sDate', '점검일', 'date', s.date);
     const row = el('div', 'srow');
     const ok = el('button', 'pri', '저장'); ok.type = 'submit';
-    const no = el('button', 'sec', '취소'); no.type = 'button'; no.onclick = () => drawSite(site, false);
+    const no = el('button', 'sec', '취소'); no.type = 'button'; no.onclick = () => drawSite(site, false, base, stages);
     row.append(ok, no); f.append(row);
-    f.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem(KEY, JSON.stringify({ name: f.sName.value.trim(), facility: f.sFac.value.trim(), date: f.sDate.value })); } catch (err) { /* 저장 불가 시 무시 */ } drawSite(site, false); };
+    f.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem(KEY, JSON.stringify({ name: f.sName.value.trim(), facility: f.sFac.value.trim(), date: f.sDate.value })); if (J) { const db = J.load(); db.active = ''; J.save(db); } } catch (err) { /* 저장 불가 시 무시 */ } drawSite(site, false, base, stages); };
     site.append(f);
   };
 
@@ -50,12 +82,14 @@ window.WB = (function () {
     nav.append(el('div', 'brand ttl', cfg.title || ''), el('div', 'brandsub', '(주)KG엔지니어링'));
     const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
     nav.append(a(base || './', '홈', null, cur === 'home'));
+    nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
     const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무'));
     (cfg.tasks || []).forEach((t) => g1.append(a(base + 'task/?id=' + t.id, t.title, null, cur === t.id)));
     nav.append(g1);
     const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '공통 도구'));
     (cfg.tools || []).forEach((t) => g2.append(a(base + t.href, t.title, t.icon, false)));
     nav.append(g2);
+    nav.append(a(base + 'updates/', '업데이트 기록', null, cur === 'updates'));
   };
   return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav };
 })();

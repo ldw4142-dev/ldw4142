@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>업데이트 기록 · 안전진단 작업대</title>
+<link rel="stylesheet" href="../home.css">
+</head>
+<body class="home">
+<div class="shell">
+<nav id="nav" class="nav" aria-label="메뉴"></nav>
+<div class="content">
+<header><a class="back" href="../">← 홈</a><h1>업데이트 기록</h1></header>
+<main><section id="updates" class="updates"></section></main>
+</div>
+</div>
+<script src="../jobs.js"></script>
+<script src="../shared.js"></script>
+<script>
+(async function () {
+  const { el, loadCfg, buildNav } = WB;
+  buildNav(document.getElementById('nav'), await loadCfg('../'), '../', 'updates');
+  try {
+    const u = await (await fetch('../updates.json', { cache: 'no-cache' })).json();
+    const box = document.getElementById('updates'); const ul = el('ul', 'ulist');
+    (u.items || []).forEach((it) => { const li = el('li'); li.append(el('time', '', it.date)); const d = el('div'); d.append(el('b', '', it.title)); if (it.detail) d.append(el('p', '', it.detail)); li.append(d); ul.append(li); });
+    box.append(ul);
+  } catch (e) { /* 없으면 빈 화면 */ }
+})();
+</script>
+</body>
+</html>

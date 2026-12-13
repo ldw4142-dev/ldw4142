@@ -10,6 +10,9 @@
 - `roadblock/` — ③ 도로차단계획 (규칙은 `roadblock/rules/*.json`)
 - `drone/` — ④ 드론 촬영 (비행 전 판정·신청 방법·일정, 규칙은 `drone/rules/drone.json`)
 - `gps/` — ⑤ GPS 측량 (옹벽 측점 가이드·계획표·기록표, 규칙은 `gps/rules/gps.json`)
+- `job/`, `jobs.js` — 과업 관리(공정 6단계 체크·현장 준비물·검수·차기 점검 시기·백업). 단계·준비물·검수·주기는 `tiles.json`의 stages, kit, review, cycles에서 고칩니다.
+- `updates/` — 업데이트 기록 전체(홈에는 최근 3개만)
+- 내 자동화 도구 — `tiles.json`의 myTools(type: exe·py·bat·xlsm·lisp·web), 빈 자리 수는 mySlots
 - `lib/` — 공용(zip·xlsx)
 - `sw.js`(맨 위) — 예전에 맨 위에 설치된 현장 어플 서비스워커를 정리하는 용도. 지우지 말 것.
 

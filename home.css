@@ -74,3 +74,35 @@ a.prog:hover{border-color:var(--pri)}a.prog:active{background:#eef3fa}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card h2{margin:0 0 6px;font-size:15px}.card ul{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
 .card p{margin:0;font-size:14px}.card .note{margin-top:6px;font-size:12px;color:var(--mut)}
+
+/* v2: 과업 보드 · 체크리스트 · 내 자동화 도구 */
+.more{margin-left:auto;font-size:13px;color:var(--pri);font-weight:700;text-decoration:none}
+.jobrow{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.jobrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1200px){.jobrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile.job .ttop{flex-wrap:wrap;gap:8px}.tile.job h3{flex:1;min-width:0;font-size:16px}
+.kind{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--soft);color:var(--pri);flex:none}
+.kind.k-precise-check{background:#e6f0e6;color:#2b6b34}.kind.k-diagnosis{background:#f3e8dc;color:#8a4b12}
+.dd{flex:none;font:600 12px "IBM Plex Mono",monospace;border-radius:6px;padding:2px 8px;background:#eef1f4;color:var(--mut)}
+.dd.near{background:#fff3d6;color:#8a5a00}.dd.late{background:#fde2e0;color:#a3261c}
+.bar{height:6px;border-radius:3px;background:#e3e8ee;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--pri)}
+.srowtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.site a.sname{color:inherit;text-decoration:none}.site a.sname:hover{color:var(--pri)}
+.ssel{margin-top:8px;min-height:44px;width:100%;max-width:420px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px;font:inherit}
+.srow .lnk{margin-right:16px}
+a.btn,label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--pri);color:var(--pri);background:#fff;font-weight:700;text-decoration:none;cursor:pointer;width:fit-content}
+label.btn.sec{border-color:var(--line);color:var(--ink)}
+.sform select,.sform textarea,.card textarea{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 12px;font:inherit;color:var(--ink);width:100%}
+.sform label.full{grid-column:1/-1}
+.checks{list-style:none;padding:0!important;gap:2px!important}
+.checks li{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef1f4}
+.checks label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.checks input{width:20px;height:20px;flex:none;accent-color:var(--pri)}
+.checks input:checked+span{color:var(--mut);text-decoration:line-through}
+.checks small{margin-left:auto;color:var(--mut);font:12px "IBM Plex Mono",monospace}
+.checks .open{font-size:13px;font-weight:700;color:var(--pri);text-decoration:none;padding:0 6px}
+.cnt{font-weight:500;color:var(--mut);font-size:13px}
+.big{font-size:20px!important;font-weight:700;margin:8px 0 2px!important}
+.danger{min-height:44px;border:1px solid #e3b4b0;background:#fff;color:#a3261c;border-radius:6px;font-weight:700;padding:0 16px;width:fit-content}
+.ftype{flex:none;font:600 11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--mut);background:var(--bg)}
+.copy{min-height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12.5px;color:var(--mut);margin:4px 0 0}

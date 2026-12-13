@@ -9,7 +9,7 @@
   document.title = t.title + ' · ' + (cfg.title || '');
   document.getElementById('title').textContent = t.title;
 
-  const site = el('section', 'site'); main.append(site); drawSite(site, false);
+  const site = el('section', 'site'); main.append(site); drawSite(site, false, '../', cfg.stages);
   const top = el('div', 'meta'); top.append(el('span', 'chip', t.basis), el('span', 'chip soft', '주기 ' + t.cycle)); main.append(top);
   main.append(el('p', 'defn', t.defn));
 
@@ -29,6 +29,8 @@
     });
     sec.append(list); left.append(sec);
   });
+  if (t.naNote) left.append(el('p', 'note', '해당 없음 · ' + t.naNote.join(' / ')));
+  const nb = el('a', 'btn'); nb.href = '../job/?new=1&kind=' + t.id; nb.textContent = '+ 이 업무로 새 과업 등록'; left.prepend(nb);
   const right = el('div', 'tright');
   const box = (h, items) => { const b = el('section', 'card'); b.append(el('h2', '', h)); const ul = el('ul'); items.forEach((x) => ul.append(el('li', '', x))); b.append(ul); return b; };
   right.append(box('필수 입력 항목', t.inputs), box('산출물', t.outputs));

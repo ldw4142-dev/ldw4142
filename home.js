@@ -1,69 +1,84 @@
 (async function () {
-  const { el, icon, loadCfg, drawSite, buildNav } = WB;
+  const { el, icon, chip, loadCfg, drawSite, buildNav } = WB;
+  const J = window.JOBS;
   const cfg = await loadCfg('');
   if (cfg.title) { document.title = cfg.title; document.querySelectorAll('.ttl').forEach((n) => { n.textContent = cfg.title; }); }
-  drawSite(document.getElementById('site'), false);
+  drawSite(document.getElementById('site'), false, '', cfg.stages);
   buildNav(document.getElementById('nav'), cfg, '', 'home');
-
   const grid = document.getElementById('grid');
-  // 업무 3개
-  const s1 = el('section', 'grp wide');
-  const h1 = el('div', 'gh'); h1.append(el('h2', '', '업무')); s1.append(h1);
+  const section = (title, more) => { const s = el('section', 'grp wide'); const h = el('div', 'gh'); h.append(el('h2', '', title)); if (more) { const a = el('a', 'more', more[0]); a.href = more[1]; h.append(a); } s.append(h); return s; };
+
+  // 1) 진행 중 과업: 마감 가까운 순, 공정 진행률과 다음 할 일
+  const db = J.load();
+  const s0 = section('진행 중 과업', ['전체 보기 · 백업', 'job/']);
+  const jrow = el('div', 'jobrow');
+  const list = J.sorted(db, cfg.stages).filter((j) => J.progress(j, cfg.stages).pct < 100).slice(0, 6);
+  list.forEach((j) => {
+    const pr = J.progress(j, cfg.stages); const n = J.dday(j.due);
+    const c = el('a', 'tile job'); c.href = 'job/?id=' + j.id;
+    const top = el('div', 'ttop'); top.append(el('span', 'kind k-' + j.kind, (cfg.kinds || {})[j.kind] || ''), el('h3', '', j.name || '이름 없는 과업'));
+    if (n !== null) top.append(el('span', 'dd' + (n < 0 ? ' late' : n <= 7 ? ' near' : ''), J.ddayText(n)));
+    c.append(top);
+    const bar = el('div', 'bar'); const f = el('i'); f.style.width = pr.pct + '%'; bar.append(f); c.append(bar);
+    c.append(el('p', '', pr.next ? `${pr.stage.title} · 다음: ${pr.next.t}` : '공정 완료'));
+    jrow.append(c);
+  });
+  const add = el('a', 'tile empty'); add.href = 'job/?new=1'; add.textContent = list.length ? '+ 새 과업' : '+ 첫 과업 등록 (발주처 · 시설물 · 납품기한)'; jrow.append(add);
+  s0.append(jrow); grid.append(s0);
+
+  // 2) 업무 3개(기준 안내)
+  const s1 = section('업무별 기준 · 프로그램');
   const row = el('div', 'taskrow');
   (cfg.tasks || []).forEach((t) => {
     const c = el('a', 'tile task'); c.href = 'task/?id=' + t.id;
     const top = el('div', 'ttop'); top.append(el('span', 'tno', t.no), el('h3', '', t.title)); c.append(top);
     c.append(el('p', '', t.defn));
-    const m = el('div', 'meta'); m.append(el('span', 'chip', t.basis), el('span', 'chip soft', '주기 ' + t.cycle)); c.append(m);
+    const m = el('div', 'meta'); m.append(el('span', 'chip soft', '주기 ' + t.cycle)); c.append(m);
     row.append(c);
   });
   s1.append(row); grid.append(s1);
-  // 공통 도구
-  const s2 = el('section', 'grp wide');
-  const h2 = el('div', 'gh'); h2.append(el('h2', '', '공통 도구')); s2.append(h2);
+
+  // 3) 공통 도구
+  const s2 = section('공통 도구');
   const trow = el('div', 'taskrow');
   (cfg.tools || []).forEach((t) => {
     const c = el('a', 'tile'); c.href = t.href;
     const top = el('div', 'ttop'); const ib = el('span', 'ibox'); ib.append(icon(t.icon, 24)); top.append(ib, el('h3', '', t.title)); c.append(top);
     c.append(el('p', '', t.desc));
-    const m = el('div', 'meta'); m.append(el('span', 'chip', t.phase), WB.chip(t.status)); c.append(m);
+    const m = el('div', 'meta'); m.append(el('span', 'chip', t.phase), chip(t.status)); c.append(m);
     trow.append(c);
   });
   s2.append(trow); grid.append(s2);
 
+  // 4) 내 자동화 도구: 직접 만든 프로그램(.exe .py .bat 엑셀 매크로 LISP 웹). 브라우저는 PC 프로그램을 직접 실행하지 못하므로 위치를 복사해 씁니다.
+  const TYPE = { exe: 'EXE', py: 'Python', bat: '배치', xlsm: '엑셀 매크로', lisp: 'AutoCAD LISP', web: '웹' };
+  const s3 = section('내 자동화 도구');
+  const mrow = el('div', 'taskrow');
+  (cfg.myTools || []).forEach((t) => {
+    const web = t.type === 'web' && t.href;
+    const c = el(web ? 'a' : 'div', 'tile mytool'); if (web) c.href = t.href;
+    const top = el('div', 'ttop'); top.append(el('span', 'ftype', TYPE[t.type] || t.type), el('h3', '', t.title)); c.append(top);
+    if (t.how) c.append(el('p', '', t.how));
+    const m = el('div', 'meta'); if (t.status) m.append(chip(t.status));
+    if (!web && t.where) {
+      const b = el('button', 'copy', '위치 복사'); b.type = 'button'; b.title = t.where;
+      b.onclick = async () => { try { await navigator.clipboard.writeText(t.where); b.textContent = '복사됨'; } catch (e) { b.textContent = t.where; } setTimeout(() => { b.textContent = '위치 복사'; }, 1600); };
+      m.append(b);
+    }
+    c.append(m); mrow.append(c);
+  });
+  for (let i = 0; i < (cfg.mySlots || 0); i++) { const e = el('div', 'tile empty', '빈 자리 · tiles.json myTools에 추가'); mrow.append(e); }
+  s3.append(mrow); grid.append(s3);
+
+  // 5) 최근 업데이트 3개만(전체는 업데이트 기록 화면)
   try {
     const u = await (await fetch('updates.json', { cache: 'no-cache' })).json();
     const box = document.getElementById('updates');
     if (u.items && u.items.length) {
-      box.append(el('h2', '', '최근 업데이트'));
+      const h = el('div', 'gh'); h.append(el('h2', '', '최근 업데이트')); const a = el('a', 'more', `전체 ${u.items.length}개 보기`); a.href = 'updates/'; h.append(a); box.append(h);
       const ul = el('ul', 'ulist');
-      u.items.slice(0, 40).forEach((it) => {
-        const li = el('li');
-        li.append(el('time', '', it.date.slice(5).replace('-', '/')));
-        const b = el(it.href ? 'a' : 'b', '', it.title); if (it.href) b.href = it.href;
-        const d = el('div'); d.append(b);
-        if (it.detail) d.append(el('p', '', it.detail));
-        li.append(d); ul.append(li);
-      });
+      u.items.slice(0, 3).forEach((it) => { const li = el('li'); li.append(el('time', '', it.date.slice(5).replace('-', '/'))); const d = el('div'); d.append(el('b', '', it.title)); li.append(d); ul.append(li); });
       box.append(ul);
-      // 처음에는 5개만 보이게 높이를 제한하고, 나머지는 스크롤(마우스 드래그·터치)로 본다.
-      const SHOW = 5, items = ul.children;
-      let hint = null;
-      const fit = () => {
-        ul.style.maxHeight = '';
-        if (items.length > SHOW) {
-          const top = ul.getBoundingClientRect().top, last = items[SHOW - 1].getBoundingClientRect().bottom;
-          ul.style.maxHeight = Math.ceil(last - top + 4) + 'px';
-          if (!hint) { hint = el('p', 'hint', `최근 ${SHOW}개만 보입니다. 아래로 드래그하거나 스크롤하면 이전 ${items.length - SHOW}개가 보입니다.`); box.append(hint); }
-        }
-      };
-      fit(); addEventListener('resize', fit);
-      let sy = 0, st = 0, down = false, moved = false;
-      ul.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; sy = e.clientY; st = ul.scrollTop; });
-      addEventListener('pointermove', (e) => { if (!down) return; const dy = e.clientY - sy; if (Math.abs(dy) > 4) { moved = true; ul.classList.add('drag'); } if (moved) ul.scrollTop = st - dy; });
-      addEventListener('pointerup', () => { if (!down) return; down = false; ul.classList.remove('drag'); });
-      ul.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-      ul.addEventListener('dragstart', (e) => e.preventDefault());
     }
   } catch (e) { /* updates.json 없으면 생략 */ }
 })();

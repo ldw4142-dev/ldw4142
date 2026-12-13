@@ -1,0 +1,153 @@
+(async function () {
+  const { el, loadCfg, buildNav } = WB;
+  const J = window.JOBS;
+  const cfg = await loadCfg('../');
+  const main = document.getElementById('main');
+  const q = new URLSearchParams(location.search);
+  buildNav(document.getElementById('nav'), cfg, '../', 'jobs');
+  let db = J.load();
+  const KINDS = cfg.kinds || {};
+  const GRADES = ['', 'A', 'B', 'C', 'D', 'E'];
+
+  if (q.get('new')) {
+    const j = J.blank(q.get('kind') || 'periodic'); db.jobs.push(j); J.setActive(db, j.id);
+    location.replace('./?id=' + j.id); return;
+  }
+  const j = db.jobs.find((x) => x.id === q.get('id'));
+  if (!j) return drawList();
+
+  // ---------- 과업 상세 ----------
+  const save = () => { const k = db.jobs.findIndex((x) => x.id === j.id); db.jobs[k] = j; J.save(db); };
+  const setTitle = () => { document.getElementById('title').textContent = j.name || '새 과업'; document.title = (j.name || '새 과업') + ' · 과업 관리'; };
+  setTitle();
+
+  const card = (title, cls) => { const c = el('section', 'card' + (cls ? ' ' + cls : '')); c.append(el('h2', '', title)); return c; };
+  const cols = el('div', 'tcols'); const left = el('div', 'tleft'); const right = el('div', 'tright');
+
+  // 기본 정보(입력하면 바로 저장)
+  const info = card('기본 정보');
+  const f = el('div', 'sform');
+  const field = (key, label, type, opts) => {
+    const l = el('label'); l.append(el('span', '', label));
+    let i;
+    if (type === 'select') { i = el('select'); opts.forEach(([v, t]) => i.append(new Option(t, v, false, j[key] === v))); }
+    else if (type === 'area') { i = el('textarea'); i.rows = 3; }
+    else { i = el('input'); i.type = type; }
+    if (type !== 'select') i.value = j[key] || '';
+    i.oninput = i.onchange = () => { j[key] = i.value; save(); if (key === 'name') setTitle(); if (key === 'kind' || key === 'grade' || key === 'completed' || key === 'due') redraw(); if (db.active === j.id) J.setActive(db, j.id); };
+    l.append(i); if (type === 'area') l.classList.add('full'); f.append(l);
+  };
+  field('name', '과업명', 'text');
+  field('client', '발주처 · 관리주체', 'text');
+  field('kind', '업무', 'select', Object.keys(KINDS).map((k) => [k, KINDS[k]]));
+  field('start', '착수일', 'date');
+  field('siteDate', '현장조사일', 'date');
+  field('due', '납품기한', 'date');
+  field('facilities', '시설물 (한 줄에 하나)', 'area');
+  info.append(f);
+  const act = el('div', 'srow');
+  const on = el('button', db.active === j.id ? 'sec' : 'pri', db.active === j.id ? '오늘 현장으로 선택됨' : '오늘 현장으로');
+  on.type = 'button'; on.onclick = () => { J.setActive(db, j.id); on.textContent = '오늘 현장으로 선택됨'; on.className = 'sec'; };
+  act.append(on); info.append(act);
+  left.append(info);
+
+  const dyn = el('div', 'tleft'); left.append(dyn);
+  const dynR = el('div', 'tright'); right.append(dynR);
+
+  function checklist(title, items, bag, note) {
+    const c = card(title);
+    const got = items.filter((it) => bag[it.id]).length;
+    c.querySelector('h2').append(el('span', 'cnt', ` ${got}/${items.length}`));
+    const ul = el('ul', 'checks');
+    items.forEach((it) => {
+      const li = el('li'); const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!bag[it.id];
+      cb.onchange = () => { if (cb.checked) bag[it.id] = J.ymd(new Date()); else delete bag[it.id]; save(); redraw(); };
+      lab.append(cb, el('span', '', it.t + (it.opt ? ' (필요 시)' : '')));
+      if (bag[it.id] && typeof bag[it.id] === 'string') lab.append(el('small', '', bag[it.id].slice(5).replace('-', '/')));
+      li.append(lab);
+      if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href; li.append(a); }
+      ul.append(li);
+    });
+    c.append(ul); if (note) c.append(el('p', 'note', note));
+    return c;
+  }
+
+  function redraw() {
+    dyn.textContent = ''; dynR.textContent = '';
+    const pr = J.progress(j, cfg.stages);
+    const head = el('section', 'card');
+    head.append(el('h2', '', `공정 ${pr.pct}% · ${pr.done}/${pr.total}`));
+    const bar = el('div', 'bar'); const fi = el('i'); fi.style.width = pr.pct + '%'; bar.append(fi); head.append(bar);
+    const n = J.dday(j.due);
+    head.append(el('p', 'note', [pr.next ? `지금: ${pr.stage.title} · 다음 할 일: ${pr.next.t}` : '모든 공정을 마쳤습니다', n === null ? '납품기한 미입력' : `납품 ${J.ddayText(n)}`].join(' · ')));
+    dyn.append(head);
+    (cfg.stages || []).forEach((s, k) => {
+      const items = s.items.filter((it) => J.applies(it, j.kind));
+      if (items.length) dyn.append(checklist(`${k + 1}. ${s.title}`, items, j.done));
+    });
+
+    // 오른쪽: 준비물 · 검수 · 차기 시기 · 메모
+    const task = (cfg.tasks || []).find((t) => t.id === j.kind) || {};
+    dynR.append(checklist('현장 준비물', (cfg.kit || []).filter((it) => J.applies(it, j.kind)), j.kit));
+    const rv = (task.check || []).concat(cfg.review || []).filter((x, i, a) => a.indexOf(x) === i).map((t, i) => ({ id: 'r' + i + '_' + t.length, t }));
+    dynR.append(checklist('검수 체크 (납품 전)', rv, j.review, '2026 개정 항목은 안내 자료 기준이며 현행 원문 대조 전입니다.'));
+
+    const nx = card('차기 점검 시기 (참고)');
+    const g = el('div', 'sform');
+    const l1 = el('label'); l1.append(el('span', '', '점검 완료일')); const i1 = el('input'); i1.type = 'date'; i1.value = j.completed || ''; i1.onchange = () => { j.completed = i1.value; save(); redraw(); }; l1.append(i1); g.append(l1);
+    const l2 = el('label'); l2.append(el('span', '', '지정 등급')); const i2 = el('select'); GRADES.forEach((x) => i2.append(new Option(x || '선택', x, false, j.grade === x))); i2.onchange = () => { j.grade = i2.value; save(); redraw(); }; l2.append(i2); g.append(l2);
+    nx.append(g);
+    const r = J.nextDue(j.kind, j.grade, j.completed, cfg.cycles);
+    nx.append(el('p', 'big', r ? `${r.due} 까지` : '완료일과 등급을 넣으면 계산합니다'));
+    if (r) nx.append(el('p', 'note', `기준일 ${r.base}(완료한 달의 마지막 날) + ${r.months}개월`));
+    nx.append(el('p', 'note', (cfg.cycles || {}).note || ''));
+    dynR.append(nx);
+
+    const mm = card('메모 · 발주처 요청사항');
+    const ta = el('textarea'); ta.rows = 5; ta.value = j.memo || ''; ta.oninput = () => { j.memo = ta.value; save(); }; mm.append(ta);
+    dynR.append(mm);
+
+    const del = el('button', 'danger', '이 과업 지우기'); del.type = 'button';
+    del.onclick = () => { if (confirm(`"${j.name || '이름 없는 과업'}"을(를) 지울까요? 되돌릴 수 없습니다.`)) { db.jobs = db.jobs.filter((x) => x.id !== j.id); if (db.active === j.id) db.active = ''; J.save(db); location.replace('./'); } };
+    dynR.append(del);
+  }
+  redraw();
+  cols.append(left, right); main.append(cols);
+
+  // ---------- 과업 목록 · 백업 ----------
+  function drawList() {
+    const top = el('div', 'srow');
+    Object.keys(KINDS).forEach((k) => { const a = el('a', 'btn', '+ ' + KINDS[k]); a.href = './?new=1&kind=' + k; top.append(a); });
+    main.append(top);
+    const rows = J.sorted(db, cfg.stages);
+    if (!rows.length) main.append(el('p', 'muted', '아직 과업이 없습니다. 위 버튼으로 첫 과업을 등록하세요.'));
+    const wrap = el('div', 'jobrow');
+    rows.forEach((x) => {
+      const pr = J.progress(x, cfg.stages); const n = J.dday(x.due);
+      const c = el('a', 'tile job'); c.href = './?id=' + x.id;
+      const t = el('div', 'ttop'); t.append(el('span', 'kind k-' + x.kind, KINDS[x.kind] || ''), el('h3', '', x.name || '이름 없는 과업'));
+      if (n !== null) t.append(el('span', 'dd' + (pr.pct === 100 ? '' : n < 0 ? ' late' : n <= 7 ? ' near' : ''), J.ddayText(n)));
+      c.append(t);
+      const bar = el('div', 'bar'); const fi = el('i'); fi.style.width = pr.pct + '%'; bar.append(fi); c.append(bar);
+      c.append(el('p', '', [x.client, pr.next ? '다음: ' + pr.next.t : '공정 완료'].filter(Boolean).join(' · ')));
+      wrap.append(c);
+    });
+    main.append(wrap);
+
+    const bk = el('section', 'card'); bk.append(el('h2', '', '백업'));
+    bk.append(el('p', 'note', '과업 기록은 이 기기 브라우저에만 있습니다. 브라우저 정리나 기기 변경 때 사라질 수 있으니 주기적으로 내려받아 두고, 다른 기기에서는 불러오기로 옮기세요.'));
+    const r = el('div', 'srow');
+    const ex = el('button', 'pri', '백업 내려받기'); ex.type = 'button';
+    ex.onclick = () => { const b = new Blob([J.exportText(db)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '작업대_과업백업_' + J.ymd(new Date()) + '.json'; a.click(); };
+    const csv = el('button', 'sec', '목록 CSV'); csv.type = 'button';
+    csv.onclick = () => {
+      const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const lines = [['과업명', '업무', '발주처', '시설물', '착수일', '현장조사일', '납품기한', '진행률', '다음 할 일', '완료일', '등급'].map(esc).join(',')];
+      rows.forEach((x) => { const p = J.progress(x, cfg.stages); lines.push([x.name, KINDS[x.kind], x.client, String(x.facilities || '').replace(/\n/g, ' / '), x.start, x.siteDate, x.due, p.pct + '%', p.next ? p.next.t : '완료', x.completed, x.grade].map(esc).join(',')); });
+      const b = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '과업목록_' + J.ymd(new Date()) + '.csv'; a.click();
+    };
+    const imL = el('label', 'btn sec'); imL.append(document.createTextNode('불러오기')); const im = el('input'); im.type = 'file'; im.accept = '.json,application/json'; im.hidden = true; imL.append(im);
+    im.onchange = async () => { const fl = im.files[0]; if (!fl) return; try { const res = J.importText(await fl.text(), db); J.save(db); alert(`새로 ${res.added}개, 덮어쓴 것 ${res.updated}개를 불러왔습니다.`); location.reload(); } catch (e) { alert('불러오지 못했습니다: ' + e.message); } };
+    r.append(ex, csv, imL); bk.append(r); main.append(bk);
+  }
+})();
