@@ -35,7 +35,7 @@
   const right = el('div', 'tright');
   const box = (h, items) => { const b = el('section', 'card'); b.append(el('h2', '', h)); const ul = el('ul'); items.forEach((x) => { const li = el('li', '', typeof x === 'string' ? x : x.t); if (x && x.lv) li.append(' ', WB.basisTag(x)); ul.append(li); }); b.append(ul); return b; };
   right.append(box('필수 입력 항목', t.inputs), box('산출물', t.outputs));
-  const ck = box('검수 때 확인 (2026 개정 반영)', t.check); ck.append(el('p', 'note', '법령 확인 항목은 시행령 원문에서, 지침·자료 기준 항목은 개정 안내 자료에서 확인했습니다.')); right.append(ck);
+  const ck = box('검수 때 확인 (2026 개정 반영)', t.check); ck.append(el('p', 'note', '법령 확인 항목은 시행령 원문에서, 지침·자료 기준 항목은 세부지침(2026.1) 원문 쪽수나 국토안전관리원 개정 안내 자료에서 확인했습니다.')); right.append(ck);
   const jd = el('section', 'card'); jd.append(el('h2', '', '판정·등급'), el('p', '', t.judge), el('p', 'note', '안전등급 정의와 조치 기준은 시행령 별표를 따릅니다. 최종 판단은 점검자 몫입니다.')); right.append(jd);
   right.append(WB.sourcesCard(cfg));
   cols.append(left, right); main.append(cols);
