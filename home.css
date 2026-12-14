@@ -116,3 +116,14 @@ label.btn.sec{border-color:var(--line);color:var(--ink)}
 .lv-prac{background:transparent;color:var(--mut);border-style:dashed}
 .bsrc{font-size:11px;color:var(--mut)}
 .srcs ul{padding-left:18px}.srcs li{margin:4px 0;font-size:13px}.srcs a{word-break:break-all}
+/* 과업 공정 단계 접기 · 시설물별 차기 시기 · 항목 기한 */
+.stage>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:32px}
+.stage>summary::-webkit-details-marker{display:none}
+.stage>summary::before{content:'▸';color:var(--mut);font-size:12px;width:12px}
+.stage[open]>summary::before{content:'▾'}
+.stage>summary h2{margin:0}
+.sdone,.snow{font-size:11px;font-weight:700;border-radius:8px;padding:0 7px;line-height:1.6}
+.sdone{background:#e3f4e8;color:#1d6b35}.snow{background:var(--soft);color:var(--pri)}
+.checks small.due{font-family:inherit;font-weight:700;background:#eef1f4;color:var(--ink,#1c2430);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.checks small.due.near{background:#fff3d6;color:#8a5a00}.checks small.due.late{background:#fde2e0;color:#a3261c}
+.nxrow{border-top:1px solid #eef1f4;padding-top:8px;margin-top:8px}

@@ -37,4 +37,31 @@ const LV = Object.keys(cfg.basisLevels);
 cfg.stages.forEach((st) => st.items.forEach((it) => assert.ok(LV.includes(it.lv) && it.b, 'basis ' + it.id)));
 cfg.kit.concat(cfg.review).forEach((it) => assert.ok(LV.includes(it.lv) && it.b, 'basis ' + it.id));
 cfg.tasks.forEach((t) => t.check.forEach((it) => assert.ok(LV.includes(it.lv) && it.b && it.id, 'basis ' + t.id)));
+// v5.4: 시설물은 한 줄에 하나(쉼표·괄호는 이름의 일부), 오늘 갈 시설물 선택
+const mf = { facilities: '가람교 (2종, PSC I형 거더교)\n\n나래교 (2종, RC 슬래브교)\r\n', grade: 'C', start: '2026-11-02', completed: '' };
+assert.deepStrictEqual(J.facList(mf), ['가람교 (2종, PSC I형 거더교)', '나래교 (2종, RC 슬래브교)']);
+assert.strictEqual(J.todayFac(mf), '가람교 (2종, PSC I형 거더교)');
+mf.siteFac = '나래교 (2종, RC 슬래브교)'; assert.strictEqual(J.todayFac(mf), mf.siteFac);
+mf.siteFac = '없는 교량'; assert.strictEqual(J.todayFac(mf), '가람교 (2종, PSC I형 거더교)');
+// 시설물별 등급: 따로 고르지 않으면 예전 grade 값
+assert.strictEqual(J.gradeOf(mf, '나래교 (2종, RC 슬래브교)'), 'C');
+mf.grades = { '나래교 (2종, RC 슬래브교)': 'D' };
+assert.strictEqual(J.gradeOf(mf, '나래교 (2종, RC 슬래브교)'), 'D');
+assert.strictEqual(J.gradeOf(mf, '가람교 (2종, PSC I형 거더교)'), 'C');
+// 항목 기한: 초일 불산입
+const s1h = cfg.stages[0].items.find((it) => it.id === 's1h');
+assert.strictEqual(J.itemDue(s1h, mf), '2026-11-17');
+const s6h = cfg.stages[5].items.find((it) => it.id === 's6h');
+assert.strictEqual(J.itemDue(s6h, mf), null);
+assert.strictEqual(J.itemDue(s6h, { completed: '2027-01-20' }), '2027-02-19');
+// 업무별 덮어쓰기: 정밀점검의 외관조사는 정기점검 화면으로 보내지 않음
+const s3a = cfg.stages[2].items.find((it) => it.id === 's3a');
+assert.strictEqual(J.itemFor(s3a, 'periodic').href, 'periodic/');
+assert.strictEqual(J.itemFor(s3a, 'precise-check').href, 'task/?id=precise-check');
+assert.ok(/시행규칙 제2조제2호/.test(J.itemFor(s3a, 'precise-check').b));
+// 덮어쓰기 항목에도 근거가 있어야 함
+cfg.stages.forEach((st) => st.items.forEach((it) => Object.keys(it.by || {}).forEach((k) => { const x = J.itemFor(it, k); assert.ok(LV.includes(x.lv) && x.b, 'basis by ' + it.id + ' ' + k); assert.ok(cfg.kinds[k], 'kind ' + k); })));
+// 진행률의 '다음 할 일'도 업무별 문구
+const pj = J.blank('precise-check'); cfg.stages.slice(0, 2).forEach((st) => st.items.forEach((it) => { pj.done[it.id] = 'x'; }));
+assert.ok(/외관조사망도/.test(J.progress(pj, cfg.stages).next.t));
 console.log('jobs ok');

@@ -34,7 +34,7 @@
     else if (type === 'area') { i = el('textarea'); i.rows = 3; }
     else { i = el('input'); i.type = type; }
     if (type !== 'select') i.value = j[key] || '';
-    i.oninput = i.onchange = () => { j[key] = i.value; save(); if (key === 'name') setTitle(); if (key === 'kind' || key === 'grade' || key === 'completed' || key === 'due') redraw(); if (db.active === j.id) J.setActive(db, j.id); };
+    i.oninput = i.onchange = () => { j[key] = i.value; save(); if (key === 'name') setTitle(); if (key === 'kind' || key === 'grade' || key === 'completed' || key === 'due' || key === 'start' || key === 'facilities') redraw(); if (key === 'facilities') drawFac(); if (db.active === j.id) J.setActive(db, j.id); };
     l.append(i); if (type === 'area') l.classList.add('full'); f.append(l);
   };
   field('name', '과업명', 'text');
@@ -45,6 +45,16 @@
   field('due', '납품기한', 'date');
   field('facilities', '시설물 (한 줄에 하나)', 'area');
   info.append(f);
+  // 여러 시설물 과업: 오늘 현장에 갈 시설물을 고르면 드론·도로차단·GPS·과업범위 칸에 그 이름이 들어갑니다.
+  const facBox = el('div', 'sform'); info.append(facBox);
+  function drawFac() {
+    facBox.textContent = ''; const l = J.facList(j); if (l.length < 2) return;
+    const lb = el('label'); lb.append(el('span', '', '오늘 갈 시설물'));
+    const sel = el('select'); l.forEach((x) => sel.append(new Option(x, x, false, x === J.todayFac(j))));
+    sel.onchange = () => { j.siteFac = sel.value; save(); if (db.active === j.id) J.setActive(db, j.id); };
+    lb.append(sel); facBox.append(lb);
+  }
+  drawFac();
   const act = el('div', 'srow');
   const on = el('button', db.active === j.id ? 'sec' : 'pri', db.active === j.id ? '오늘 현장으로 선택됨' : '오늘 현장으로');
   on.type = 'button'; on.onclick = () => { J.setActive(db, j.id); on.textContent = '오늘 현장으로 선택됨'; on.className = 'sec'; };
@@ -59,12 +69,18 @@
     const got = items.filter((it) => bag[it.id]).length;
     c.querySelector('h2').append(el('span', 'cnt', ` ${got}/${items.length}`));
     const ul = el('ul', 'checks');
-    items.forEach((it) => {
+    items.forEach((it0) => {
+      const it = J.itemFor(it0, j.kind);
       const li = el('li'); const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!bag[it.id];
       cb.onchange = () => { if (cb.checked) bag[it.id] = J.ymd(new Date()); else delete bag[it.id]; save(); redraw(); };
       const tx = el('span', 'ctx'); tx.append(el('span', '', it.t + (it.opt ? ' (필요 시)' : '')), WB.basisTag(it));
       lab.append(cb, tx);
       if (bag[it.id] && typeof bag[it.id] === 'string') lab.append(el('small', '', bag[it.id].slice(5).replace('-', '/')));
+      const due = bag === j.done ? J.itemDue(it, j) : null;
+      if (it.due && bag === j.done && !bag[it.id]) {
+        const n = due ? J.dday(due) : null;
+        lab.append(el('small', 'due' + (n === null ? '' : n < 0 ? ' late' : n <= 3 ? ' near' : ''), due ? `기한 ${due.slice(5).replace('-', '/')} · ${J.ddayText(n)}` : (it.due.from === 'start' ? '착수일을 넣으면 기한 계산' : '점검 완료일을 넣으면 기한 계산')));
+      }
       li.append(lab);
       if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href.replace('{job}', encodeURIComponent(j.id)); li.append(a); }
       ul.append(li);
@@ -73,6 +89,7 @@
     return c;
   }
 
+  const openSt = {}; // 사용자가 펼치거나 접은 단계
   function redraw() {
     dyn.textContent = ''; dynR.textContent = '';
     const pr = J.progress(j, cfg.stages);
@@ -82,9 +99,19 @@
     const n = J.dday(j.due);
     head.append(el('p', 'note', [pr.next ? `지금: ${pr.stage.title} · 다음 할 일: ${pr.next.t}` : '모든 공정을 마쳤습니다', n === null ? '납품기한 미입력' : `납품 ${J.ddayText(n)}`].join(' · ')));
     dyn.append(head);
+    // 공정 단계는 지금 단계만 펼치고 나머지는 접어 둡니다(폰에서 39개 항목을 다 내려보지 않도록). 누르면 펼침.
     (cfg.stages || []).forEach((s, k) => {
       const items = s.items.filter((it) => J.applies(it, j.kind));
-      if (items.length) dyn.append(checklist(`${k + 1}. ${s.title}`, items, j.done));
+      if (!items.length) return;
+      const c = checklist(`${k + 1}. ${s.title}`, items, j.done);
+      const got = items.filter((it) => j.done[it.id]).length;
+      const d = el('details', 'stage'); d.dataset.stage = s.id;
+      d.open = s.id in openSt ? openSt[s.id] : pr.stage === s;
+      const sm = el('summary'); sm.append(c.querySelector('h2'));
+      if (got === items.length) sm.append(el('span', 'sdone', '완료'));
+      else if (pr.stage === s) sm.append(el('span', 'snow', '지금'));
+      d.ontoggle = () => { openSt[s.id] = d.open; };
+      d.append(sm, ...c.childNodes); c.textContent = ''; c.append(d); dyn.append(c);
     });
 
     // 오른쪽: 준비물 · 검수 · 차기 시기 · 메모
@@ -96,16 +123,23 @@
     const nx = card('차기 점검 시기 (참고)');
     const g = el('div', 'sform');
     const l1 = el('label'); l1.append(el('span', '', '점검 완료일')); const i1 = el('input'); i1.type = 'date'; i1.value = j.completed || ''; i1.onchange = () => { j.completed = i1.value; save(); redraw(); }; l1.append(i1); g.append(l1);
-    const l2 = el('label'); l2.append(el('span', '', '지정 등급')); const i2 = el('select'); GRADES.forEach((x) => i2.append(new Option(x || '선택', x, false, j.grade === x))); i2.onchange = () => { j.grade = i2.value; save(); redraw(); }; l2.append(i2); g.append(l2);
     nx.append(g);
-    const r = J.nextDue(j.kind, j.grade, j.completed, cfg.cycles);
-    nx.append(el('p', 'big', r ? (r.from ? `${r.from} ~ ${r.due}` : `${r.due} 까지`) : '완료일과 등급을 넣으면 계산합니다'));
-    if (r) {
-      const why = r.rule === 'half' ? '반기에 1회 이상 → 다음 반기 안 (시행령 별표 3)'
-        : r.rule === 'season' ? `D·E등급은 해빙기·우기·동절기 전 각 1회 → ${r.text} (시행령 별표 3 비고 3)`
-          : `기준일 ${r.base}(완료한 달의 마지막 날) + ${r.months}개월 (시행령 별표 3, 2026.8.28 시행)`;
-      nx.append(el('p', 'note', why));
-    }
+    // 등급은 시설물마다 지정되므로 시설물이 여럿이면 줄마다 고릅니다(시행령 제12조, 안전등급은 시설물별).
+    const facs = J.facList(j); const rows = facs.length > 1 ? facs : [''];
+    const why = (r) => (r.rule === 'half' ? '반기에 1회 이상 → 다음 반기 안 (시행령 별표 3)'
+      : r.rule === 'season' ? `D·E등급은 해빙기·우기·동절기 전 각 1회 → ${r.text} (시행령 별표 3 비고 3)`
+        : `기준일 ${r.base}(완료한 달의 마지막 날) + ${r.months}개월 (시행령 별표 3, 2026.8.28 시행)`);
+    rows.forEach((fac) => {
+      const box = el('div', facs.length > 1 ? 'nxrow' : '');
+      const lg = el('label'); lg.append(el('span', '', fac ? fac + ' 지정 등급' : '지정 등급'));
+      const sg = el('select'); const cur = J.gradeOf(j, fac); GRADES.forEach((x) => sg.append(new Option(x || '선택', x, false, cur === x)));
+      sg.onchange = () => { if (fac) { j.grades = Object.assign({}, j.grades, { [fac]: sg.value }); } else j.grade = sg.value; save(); redraw(); };
+      lg.append(sg); const gf = el('div', 'sform'); gf.append(lg); box.append(gf);
+      const r = J.nextDue(j.kind, J.gradeOf(j, fac), j.completed, cfg.cycles);
+      box.append(el('p', 'big', r ? (r.from ? `${r.from} ~ ${r.due}` : `${r.due} 까지`) : '완료일과 등급을 넣으면 계산합니다'));
+      if (r) box.append(el('p', 'note', why(r)));
+      nx.append(box);
+    });
     nx.append(el('p', 'note', (cfg.cycles || {}).note || ''));
     dynR.append(nx);
     dynR.append(WB.sourcesCard(cfg));

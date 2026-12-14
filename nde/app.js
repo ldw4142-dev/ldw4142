@@ -254,6 +254,7 @@
     load();
     try { data = await (await fetch('rules/2026.json', { cache: 'no-cache' })).json(); } catch (e) { document.body.prepend(h('p', { class: 'badge' }, '기준 파일을 불러오지 못했습니다.')); return; }
     $('edition').textContent = `기준: ${data.label} (규칙 ${data.rules.length}건 · ${data.built})`;
+    if (!state.name) { try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (st.name) { state.name = st.name; save(); } } catch (e) { /* 오늘 현장 없음 */ } }
     $('projName').value = state.name || ''; $('addRound').value = state.settings.add_rounding || 'ceil';
     $('projName').oninput = (e) => { state.name = e.target.value; save(); };
     $('addRound').onchange = (e) => { state.settings.add_rounding = e.target.value; save(); refresh(false); };

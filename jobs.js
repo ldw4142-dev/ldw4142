@@ -28,7 +28,7 @@
       const items = s.items.filter((it) => applies(it, job.kind));
       const d = items.filter((it) => job.done[it.id]).length;
       done += d; total += items.length;
-      if (!cur && d < items.length) { cur = s; next = items.find((it) => !job.done[it.id]); }
+      if (!cur && d < items.length) { cur = s; next = itemFor(items.find((it) => !job.done[it.id]), job.kind); }
     });
     return { done, total, pct: total ? Math.round((done / total) * 100) : 0, stage: cur, next };
   }
@@ -66,13 +66,29 @@
     return { base: ymd(base), due: ymd(due), months: m, rule: 'months', text: m + '개월' };
   }
 
+  // 시설물 목록: 입력 칸 안내대로 한 줄에 하나. 쉼표·괄호는 이름의 일부로 둡니다(예: "가람교 (2종, PSC)").
+  const facList = (job) => String((job && job.facilities) || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  // 오늘 현장 시설물: 고른 것이 목록에 있으면 그것, 없으면 첫 줄
+  function todayFac(job) { const l = facList(job); return l.indexOf(job.siteFac) >= 0 ? job.siteFac : (l[0] || ''); }
+
   function setActive(db, id) {
     db.active = id; save(db);
     const j = db.jobs.find((x) => x.id === id);
     if (!j) return;
-    const fac = String(j.facilities || '').split(/[\n,·]/).map((x) => x.trim()).filter(Boolean)[0] || '';
-    try { store().setItem(SITE, JSON.stringify({ name: j.name, facility: fac, date: j.siteDate })); } catch (e) { /* 무시 */ }
+    try { store().setItem(SITE, JSON.stringify({ name: j.name, facility: todayFac(j), date: j.siteDate })); } catch (e) { /* 무시 */ }
   }
+
+  // 업무별로 문구·근거·연결이 다른 공정 항목: item.by[kind]가 있으면 덮어씀
+  function itemFor(it, kind) { const o = it.by && it.by[kind]; return o ? Object.assign({}, it, o, { by: undefined }) : it; }
+
+  // 항목 기한: item.due = { from: 'start'|'completed', days: N } → 기준일 다음 날부터 N일째(초일 불산입)
+  function itemDue(it, job) {
+    if (!it.due) return null; const d = parse(job[it.due.from]); if (!d) return null;
+    return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + it.due.days));
+  }
+
+  // 시설물별 등급(여러 시설물 과업). 따로 고르지 않은 시설물은 예전 grade 칸 값을 씁니다.
+  function gradeOf(job, fac) { const g = job.grades || {}; return (fac && g[fac] !== undefined ? g[fac] : job.grade) || ''; }
 
   // 진행 중 과업을 마감 가까운 순으로(마감 없는 것은 뒤로, 납품 끝난 것은 맨 뒤)
   function sorted(db, stages) {
@@ -89,6 +105,6 @@
     return { added, updated };
   }
 
-  const api = { KEY, load, save, blank, applies, progress, dday, ddayText, nextDue, setActive, sorted, exportText, importText, ymd, parse };
+  const api = { KEY, load, save, blank, applies, progress, dday, ddayText, nextDue, setActive, sorted, exportText, importText, ymd, parse, facList, todayFac, itemFor, itemDue, gradeOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.JOBS = api;
 })(typeof window !== 'undefined' ? window : globalThis);
