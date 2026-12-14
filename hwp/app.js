@@ -34,7 +34,7 @@
     const cond = ((ls('cond.v1', {})[(j ? j.id : '') + '|' + fac]) || {}).last || null;
     const exp = j ? ls('exp.v1:' + j.id, null) : null;
     const expOk = exp && (!exp.facility || exp.facility === fac) ? exp : null;
-    return { job: j, fac, kinds: cfg.kinds || {}, recs, dura, cond, ovw: (ls('ovw.v1', {})[(j ? j.id : '') + '|' + fac]) || null, rep: ls('repair.v1', { 단가: {}, f: {} }), exp: expOk, expR };
+    return { job: j, fac, kinds: cfg.kinds || {}, recs, dura, cond, ovw: (ls('ovw.v1', {})[(j ? j.id : '') + '|' + fac]) || null, rep: ls('repair.v1', { 단가: {}, f: {} }), exp: expOk, expR, concl: (ls('concl.v1', {})[(j ? j.id : '') + '|' + fac]) || null };
   }
   const safe = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '_').trim() || '보고서';
   function dl(bytes, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -67,6 +67,16 @@
     if (!sh.length) { msg('부록으로 낼 표가 없습니다.'); return; }
     dl(FieldLib.xlsx(sh), `${safe(c.fac)}_부록.xlsx`, XL);
   };
-  sj.onchange = () => { facs(); draw(); }; $('fac').onchange = draw;
-  facs(); draw();
+  // 4 종합 결론 초안
+  const ck = () => sj.value + '|' + $('fac').value;
+  function drawConcl() {
+    const c = ctx(); const saved = c.concl && c.concl.text;
+    $('cText').value = saved || window.Concl.draft(c).text;
+    $('cInfo').textContent = saved ? `저장한 글(${c.concl.at || ''})을 보여 줍니다. 자료가 바뀌었으면 '초안 다시 만들기'를 누르세요.` : '자동 초안입니다. 고친 뒤 저장하면 5장에 들어갑니다.';
+  }
+  $('cNew').onclick = () => { if ((ctx().concl || {}).text && !confirm('저장한 글 대신 새 초안을 보여 줄까요? (저장 전에는 바뀌지 않습니다)')) return; $('cText').value = window.Concl.draft(ctx()).text; $('cInfo').textContent = '새 초안입니다. 저장해야 5장에 들어갑니다.'; };
+  $('cSave').onclick = () => { const all2 = ls('concl.v1', {}); const t = $('cText').value.trim(); if (t) all2[ck()] = { text: t, at: new Date().toLocaleString('ko-KR') }; else delete all2[ck()]; localStorage.setItem('concl.v1', JSON.stringify(all2)); drawConcl(); draw(); msg(t ? '결론 글을 저장했습니다. 5장에 들어갑니다.' : '저장한 글을 지웠습니다. 5장은 자동 초안을 씁니다.'); };
+  $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText($('cText').value); $('cInfo').textContent = '복사했습니다.'; } catch (e) { $('cText').select(); $('cInfo').textContent = '글을 골라 두었습니다. Ctrl+C로 복사하세요.'; } };
+  sj.onchange = () => { facs(); draw(); drawConcl(); }; $('fac').onchange = () => { draw(); drawConcl(); };
+  facs(); draw(); drawConcl();
 })();

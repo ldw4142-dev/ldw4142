@@ -27,6 +27,14 @@
  <p class="warn small">자동으로 만든 초안입니다. 문장·수치·등급은 책임기술자가 검토하고 고친 뒤 제출하세요. 만든 파일은 한글 2022 이상에서 열어 표 모양을 확인해 주세요(작업대에서는 한글 프로그램으로 열어 보지 못했습니다: 확인 필요).</p>
 </section>
 
+<section class="card" id="concl">
+ <h3><span class="sno">4</span> 종합 결론 초안</h3>
+ <p class="muted">손상 기록·전차 비교 판정·내구성·상태평가·이동량·보수물량을 규칙대로 이어 붙인 결론 문장입니다(AI를 쓰지 않음). 고쳐서 저장하면 보고서 5장에 고친 글이 들어갑니다.</p>
+ <textarea id="cText" rows="10" style="width:100%;font:inherit" aria-label="종합 결론"></textarea>
+ <div class="ctl"><button type="button" id="cNew" class="sec">초안 다시 만들기</button><button type="button" id="cSave" class="pri">고친 글 저장</button><button type="button" id="cCopy" class="sec">복사</button><span id="cInfo" class="muted small"></span></div>
+ <div class="src"><span class="bt bt-none">근거 없음</span> 문장 틀은 실무 관례입니다. 점검·진단 주기 문장은 시설물안전법 시행령 별표 3 <span class="bt bt-chk">확인 필요</span>.</div>
+</section>
+
 <div id="cards" class="cards"></div>
 
 <section class="card">
@@ -48,6 +56,7 @@
 <script src="../durability/store.js"></script>
 <script src="../tally/repair.js"></script>
 <script src="../expansion/engine.js"></script>
+<script src="conclusion.js"></script>
 <script src="sections.js"></script>
 <script src="app.js"></script>
 </body>

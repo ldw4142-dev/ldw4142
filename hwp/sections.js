@@ -94,11 +94,13 @@
       no: 5, title: '종합평가', basis: ['chk', '세부지침 안전등급 지정(상태평가·안전성평가 중 낮은 등급) — 원문 쪽수 대조 전'],
       ready: (c) => (c.cond && c.cond.rows ? { ok: true, text: '준비됨' } : { ok: false, text: '상태평가 먼저' }),
       write(d, c) {
-        const L = c.cond, R = (c.recs || []).length ? rep(c) : null;
+        const L = c.cond;
         d.h('5. 종합평가');
         d.table([['구분', '결과'], ['상태평가', `${L.condGrade} (${n(L.condScore)})`], ['안전성평가', L.sg || '(실시하지 않음)'], ['안전등급(종합)', L.total || L.condGrade]], { widths: [1, 2] });
-        const big = R ? R.sm.slice().sort((a, b) => (b.물량 || 0) - (a.물량 || 0)).slice(0, 3).map((r) => `${r.부재} ${r.손상} ${n(r.물량)}${r.단위}`) : [];
-        d.p(`${c.fac}은(는) 이번 ${kindOf(c) || '점검'} 결과 안전등급 ${L.total || L.condGrade}로 판단된다.` + (big.length ? ` 주요 손상은 ${big.join(', ')}이다.` : '') + (gradeOf(c) ? ` (전회 등급 ${gradeOf(c)})` : ''));
+        const CC = root.Concl || (typeof require !== 'undefined' ? require('./conclusion.js') : null);
+        const text = (c.concl && c.concl.text) || (CC ? CC.draft(c).text : '');
+        d.p('5.1 종합 결론' + (c.concl && c.concl.text ? '' : ' (자동 초안)'));
+        String(text).split('\n').filter((x) => x.trim()).forEach((x) => d.p(x));
         d.small('결론 문장은 책임기술자가 손상 원인·진행 여부를 보태 고쳐 쓰십시오.');
       },
       sheets: () => []
