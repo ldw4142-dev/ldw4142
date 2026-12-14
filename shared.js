@@ -84,8 +84,10 @@ window.WB = (function () {
     const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
-    const g0 = el('div', 'ngrp'); g0.append(el('div', 'ngl', '일의 순서'));
-    [['1', '현장 점검 (폰)'], ['2', '현장 사진첩'], ['3', '도면 조사 간편'], ['4', '도면 조사 상세'], ['5', '사무실 정리·보고서']].forEach(([n, t]) => g0.append(a((base || './') + '#a' + n, n + '. ' + t, null, false)));
+    const g0 = el('div', 'ngrp'); g0.append(el('div', 'ngl', '작업 흐름'));
+    [['1', '개요·이력', 'overview/', 'overview'], ['2', '외관조사', 'survey/', 'survey'], ['2', '집계·보수물량', 'tally/', 'tally'], ['3', '내구성조사', 'durability/', 'durability'], ['4', '상태평가', 'condition/', 'condition'], ['5', '보고서', 'hwp/', 'hwp'], ['6', '현장 연동', 'field/', 'field']]
+      .forEach(([n, t, h, id]) => g0.append(a(base + h, n + '. ' + t, null, cur === id)));
+    g0.append(a((base || './') + '#a1', '33개 화면 전체', null, false));
     nav.append(g0);
     const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무별 기준'));
     // 업무마다 진행 중 과업 수(과업 기록이 있는 화면에서만)

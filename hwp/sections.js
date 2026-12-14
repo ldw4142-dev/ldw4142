@@ -24,15 +24,22 @@
   const S = [
     {
       no: 1, title: '시설물 개요 등', basis: ['chk', '세부지침(2026.1) 안전점검·진단 보고서 작성 목차 1장 — 원문 쪽수 대조 전'],
-      ready: (c) => (c.job ? { ok: true, text: '준비됨' } : { ok: false, text: '과업을 고르세요' }),
+      ready: (c) => (c.job ? { ok: true, text: '준비됨' + (c.ovw && Object.keys(c.ovw.ov || {}).length > 2 ? ` · 제원 ${Object.keys(c.ovw.ov).length}항목` : ' · 제원은 26·27번에서') + (c.ovw && c.ovw.hist && c.ovw.hist.length ? ` · 이력 ${c.ovw.hist.length}건` : '') } : { ok: false, text: '과업을 고르세요' }),
       write(d, c) {
         const j = c.job;
         d.h('1. 과업 및 시설물 개요');
         d.p('1.1 과업 개요');
         d.table([['구분', '내용'], ['과업명', j.name || ''], ['발주처', j.client || ''], ['점검 종류', kindOf(c)], ['착수일', j.start || ''], ['현장조사일', j.siteDate || ''], ['완료 예정일', j.due || '']], { widths: [1, 3] });
         d.p('1.2 시설물 현황');
-        d.table([['구분', '내용'], ['시설물명', c.fac], ['경간 구성', spanOf(c) || '(시설물 카드에 경간 구성 없음)'], ['전회 안전등급', gradeOf(c) || '']], { widths: [1, 3] });
-        d.small('제원(연장·폭·형식·준공연도)과 유지관리 이력은 FMS 대장을 받으면 채웁니다(26·27번 준비 중).');
+        const ov = (c.ovw && c.ovw.ov) || {};
+        const rows = [['구분', '내용'], ['시설물명', ov.시설물명 || c.fac]];
+        Object.keys(ov).forEach((k) => { if (k !== '시설물명' && k !== '경간 구성' && ov[k]) rows.push([k, ov[k]]); });
+        rows.push(['경간 구성', ov['경간 구성'] || spanOf(c) || '(경간 구성 없음)'], ['전회 안전등급', ov.안전등급 || gradeOf(c) || '']);
+        d.table(rows.filter((r, i, a) => a.findIndex((x) => x[0] === r[0]) === i), { widths: [1, 3] });
+        const hist = (c.ovw && c.ovw.hist) || [];
+        d.p('1.3 유지관리 이력');
+        if (hist.length) d.table([['점검·진단 구분', '수행기관', '기간', '주요 결과', '등급']].concat(hist.map((r) => [r.구분, r.기관, r.기간, r.결과, r.등급])), { widths: [1.4, 1.6, 1.8, 2.6, 0.7] });
+        else d.small('유지관리 이력이 없습니다(26·27번 화면에서 FMS 실적 엑셀을 올리면 들어갑니다).');
       },
       sheets: () => []
     },

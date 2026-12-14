@@ -153,3 +153,16 @@ a.srow2:hover{border-color:var(--pri)}a.srow2:active{background:#eef3fa}
 .scr li.soon .sno{color:#8a95a3}
 .sbody{flex:1;min-width:0;display:flex;flex-direction:column}.sbody b{font-size:14.5px}.swhat{font-size:13px;color:var(--mut)}.sbody small{font-size:11.5px;color:#6b7585}
 .chip.st-soon{border-style:dashed;color:#6b7585}
+
+/* 작업 흐름 6단계 */
+.flow6{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;counter-reset:f}
+.flow6 li{display:flex;flex-direction:column;gap:4px;min-width:0}
+.flow6 a.f6{position:relative;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none;min-height:96px}
+.flow6 a.f6:hover{border-color:var(--pri)}
+.flow6 .fno{font:700 13px "IBM Plex Mono",monospace;color:#fff;background:var(--pri);border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.flow6 b{font-size:15px}.flow6 small{font-size:12px;color:var(--mut)}
+.flow6 .fst{margin-top:auto;font-size:12.5px;font-weight:600;color:var(--pri)}
+.flow6 .fsub{display:flex;flex-wrap:wrap;gap:4px}.flow6 .fsub a{font-size:12px;color:var(--pri);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:1px 8px}
+@media(min-width:900px){.flow6 li:not(:last-child) a.f6::after{content:"›";position:absolute;right:-8px;top:36px;color:var(--mut);font-size:18px}}
+.hidesoon{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.hidesoon input{width:auto;min-height:auto}
+.nosoon .scr li.soon{display:none}

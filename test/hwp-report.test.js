@@ -11,7 +11,7 @@ const cond = { typeName: '일반 거더교', cols: ['바닥판', '거더'], rows
 const exp = { facility: '가람교', date: '2026-12-10', type: 'conc', region: 'normal', Tm: '5', items: [{ kind: 'joint', loc: 'A1', L: '60', gap: '40' }] };
 const expR = JSON.parse(fs.readFileSync(__dirname + '/../expansion/rules/expansion.json', 'utf8'));
 const ctx = { job: { id: 'j1', name: '가상 과업', kind: 'precise-check', client: '○○시', facilities: '가람교', spans: { 가람교: 'A1-P1, P1-P2' } }, fac: '가람교', kinds: { 'precise-check': '정밀안전점검' },
-  recs, dura: { fv: {}, rows: [{ 부재: '바닥판', 반발측점: 2, 강도평균: 27.5, 탄산화등급: 'b' }], items: [] }, cond, rep: { 단가: { '표면처리|㎡': 62000 }, f: {} }, exp, expR };
+  recs, ovw: { ov: { 시설물명: '가람교', 준공일: '2001-01-01', '상부구조 형식': 'PSC I형' }, hist: [{ 구분: '정밀안전점검', 기관: '△△', 기간: '2023-01-01 ~ 2023-02-28', 결과: '균열', 등급: 'B' }] }, dura: { fv: {}, rows: [{ 부재: '바닥판', 반발측점: 2, 강도평균: 27.5, 탄산화등급: 'b' }], items: [] }, cond, rep: { 단가: { '표면처리|㎡': 62000 }, f: {} }, exp, expR };
 RS.S.forEach((s) => assert.ok(s.ready(ctx).ok, s.no + '장 준비됨이어야 함: ' + s.ready(ctx).text));
 assert.strictEqual(RS.S[1].ready(ctx).text, '준비됨 · 손상 3행');
 assert.ok(!RS.S[3].ready(Object.assign({}, ctx, { cond: null })).ok);
@@ -40,7 +40,7 @@ tbls.forEach((t) => { const rc = +/rowCnt="(\d+)"/.exec(t)[1], cc = +/colCnt="(\
 // 문단 id 겹침 없음
 const ids = [...sec.matchAll(/<hp:p id="(\d+)"/g)].map((m) => m[1]); assert.strictEqual(new Set(ids).size, ids.length);
 // 앞 단계 자료가 들어감
-['가상 과업', '정밀안전점검', 'A1-P1, P1-P2', '균열(0.3㎜ 미만)', '12.7', '4.09', '62000'.replace(/\B(?=(\d{3})+$)/g, ','), '상태평가 등급 D', '27.5', 'O.K'].forEach((w) => assert.ok(sec.includes(w) || sec.includes(w.replace(/,/g, '')), '들어가야 함: ' + w));
+['가상 과업', '정밀안전점검', 'A1-P1, P1-P2', '균열(0.3㎜ 미만)', '12.7', '4.09', '62000'.replace(/\B(?=(\d{3})+$)/g, ','), '상태평가 등급 D', '27.5', 'O.K', 'PSC I형', '2023-01-01 ~ 2023-02-28'].forEach((w) => assert.ok(sec.includes(w) || sec.includes(w.replace(/,/g, '')), '들어가야 함: ' + w));
 // 부록 엑셀
 const sh = []; RS.S.forEach((s) => { sh.push(...s.sheets(ctx)); });
 assert.deepStrictEqual(sh.map((x) => x.name), ['외관조사총괄표', '내구성요약', '내구성측점', '상태평가', '보수물량', '이동량']);
