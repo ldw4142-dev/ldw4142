@@ -201,7 +201,7 @@
   async function buildZip() {
     const photos = {}; const recs = [];
     for (const r of jrecs()) {
-      const { photo, 과업, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
+      const { photo, photo0, 과업, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
       if (photo) { const b = await withOverlay(photo, r); photos[`${r.구조물명}|${r.사진번호}`] = new Uint8Array(await b.arrayBuffer()); }
     }
     return L.buildExport(recs, photos, VER);
