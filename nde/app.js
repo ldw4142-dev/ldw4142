@@ -1,6 +1,10 @@
 (function () {
-  if (window.WBSITE) WBSITE.jobLink('../'); // 오늘 과업으로 돌아가는 링크(site.js)
-  const KEY = 'nde-project-v1';
+  // 과업별로 따로 저장: 주소 ?job= 또는 오늘 과업. 과업 없음이면 예전 저장 칸(nde-project-v1) 그대로.
+  const W = window.WBSITE;
+  const PICK = W ? W.pickJob(location.search) : { id: '', jobs: [], job: null };
+  const LEGACY = 'nde-project-v1', LLOG = 'nde-log-v1';
+  const KEY = W ? W.jobKey(LEGACY, PICK.id) : LEGACY, LOGKEY = W ? W.jobKey(LLOG, PICK.id) : LLOG;
+  if (W) W.jobLink('../', PICK.id || undefined); // 과업 화면으로 돌아가는 링크
   let data = null;
   let state = { name: '', settings: { add_rounding: 'ceil' }, structures: [], active: null };
   let pickFac = null, pickStruct = null, lastIds = '';
@@ -33,14 +37,21 @@
     f.structs.forEach((s) => sg.append(h('button', { class: (pickStruct === s.key ? 'on ' : '') + (s.registered === false ? 'off' : ''), onclick: () => { pickStruct = s.key; renderPicker(); } },
       s.label, s.registered === false ? h('small', {}, '기준 미등록') : '')));
     nb.hidden = !pickStruct;
+    // 과업 시설물 이름을 눌러 바로 채우기(이미 추가한 이름은 뺌)
+    const ch = $('nameChips'); ch.replaceChildren();
+    const names = W ? W.facNames(PICK.job).filter((n) => !state.structures.some((s) => s.name === n)) : [];
+    ch.hidden = !pickStruct || !names.length;
+    if (names.length) ch.append(h('span', { class: 'muted small' }, '과업 시설물: '), ...names.map((n) => h('button', { type: 'button', onclick: () => { $('newName').value = n; } }, n)));
   }
 
   function addStructure() {
+    if (!pickFac || !pickStruct) return; // 시설물·구조형식을 고르기 전에는 추가하지 않음
     const f = fac(pickFac); const name = $('newName').value.trim() || (f.label + ' ' + (state.structures.length + 1));
-    const s = { id: 's' + Date.now(), name, facility: pickFac, struct: pickStruct, level: '점검', inputs: {}, choices: {}, over: {} };
+    const lv = PICK.job && PICK.job.kind === 'diagnosis' ? '진단' : '점검'; // 과업이 정밀안전진단이면 진단으로 시작
+    const s = { id: 's' + Date.now(), name, facility: pickFac, struct: pickStruct, level: lv, inputs: {}, choices: {}, over: {} };
     (f.inputs || []).forEach((i) => { if (i.type === 'bool') s.inputs[i.key] = i.default === true; else if (i.type === 'select' && !i.optional) s.inputs[i.key] = i.default !== undefined ? i.default : (i.options[0].v ?? i.options[0]); });
     if (pickFac === '교량') s.inputs.girder_type = '플레이트거더';
-    state.structures.push(s); state.active = s.id; $('newName').value = ''; save(); renderTabs(); renderDetail();
+    state.structures.push(s); state.active = s.id; $('newName').value = ''; save(); renderPicker(); renderTabs(); renderDetail();
   }
 
   function renderTabs() {
@@ -251,11 +262,39 @@
     document.body.append(a); a.click(); a.remove();
   }
 
+  // 과업 고르기 + 과업을 고르기 전에 만든 목록을 이 과업으로 옮기기
+  function jobBox() {
+    const sel = $('jobSel'); if (!sel) return;
+    sel.append(h('option', { value: '' }, '과업 없음 (예전 목록)'));
+    PICK.jobs.filter((j) => j.kind !== 'periodic' || j.id === PICK.id).forEach((j) => sel.append(h('option', { value: j.id }, j.name || '이름 없는 과업')));
+    sel.value = PICK.id;
+    sel.onchange = () => { location.search = '?job=' + encodeURIComponent(sel.value); };
+    const mv = $('moveBox'); mv.hidden = true;
+    if (!PICK.id || state.structures.length) return;
+    let old = null; try { old = JSON.parse(localStorage.getItem(LEGACY) || 'null'); } catch (e) { /* 무시 */ }
+    if (!old || !old.structures || !old.structures.length) return;
+    mv.hidden = false;
+    mv.replaceChildren(h('span', {}, `과업을 고르기 전에 만든 목록이 있어요 (구조물 ${old.structures.length}개: ${old.structures.map((x) => x.name).join(', ')}). `),
+      h('button', { type: 'button', class: 'primary', onclick: () => {
+        try {
+          if (!old.name && PICK.job) old.name = PICK.job.name;
+          localStorage.setItem(KEY, JSON.stringify(old));
+          const lg = localStorage.getItem(LLOG); if (lg) localStorage.setItem(LOGKEY, lg);
+          localStorage.removeItem(LEGACY); localStorage.removeItem(LLOG);
+        } catch (e) { /* 저장 불가 */ }
+        location.reload();
+      } }, '이 과업으로 옮기기'));
+  }
+
   async function init() {
     load();
     try { data = await (await fetch('rules/2026.json', { cache: 'no-cache' })).json(); } catch (e) { document.body.prepend(h('p', { class: 'badge' }, '기준 파일을 불러오지 못했습니다.')); return; }
     $('edition').textContent = `기준: ${data.label} (규칙 ${data.rules.length}건 · ${data.built})`;
-    if (!state.name) { try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (st.name) { state.name = st.name; save(); } } catch (e) { /* 오늘 현장 없음 */ } }
+    if (!state.name) {
+      if (PICK.job && PICK.job.name) { state.name = PICK.job.name; save(); }
+      else { try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (st.name) { state.name = st.name; save(); } } catch (e) { /* 오늘 현장 없음 */ } }
+    }
+    jobBox();
     $('projName').value = state.name || ''; $('addRound').value = state.settings.add_rounding || 'ceil';
     $('projName').oninput = (e) => { state.name = e.target.value; save(); };
     $('addRound').onchange = (e) => { state.settings.add_rounding = e.target.value; save(); refresh(false); };

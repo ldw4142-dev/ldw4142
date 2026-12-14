@@ -1,4 +1,4 @@
-const V = 'log-v2';
+const V = 'log-v3';
 self.addEventListener('install', (e) => { e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('log-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 // 네트워크 우선, 안 되면(현장 오프라인) 저장해 둔 것을 씁니다

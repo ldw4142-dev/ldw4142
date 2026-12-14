@@ -1,4 +1,4 @@
-const V = 'sc-v3';
+const V = 'sc-v4';
 const SHELL = ['./', '../site.js', './index.html', './style.css', './app.js', './engine.js', './rules/scope.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('sc-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

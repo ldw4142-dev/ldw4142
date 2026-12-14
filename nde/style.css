@@ -55,3 +55,7 @@ table.sum{width:100%;border-collapse:collapse;font-size:13px}table.sum td,table.
 .cell.on{border-color:var(--pri);box-shadow:0 0 0 2px #cfe0fb}
 .tag.need{background:#fff0d6;color:var(--warn);font-weight:700}.tag.need[hidden]{display:none}
 .mxhint{margin:0 0 4px}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
+.movebox{margin:8px 0;padding:10px 12px;border:1px solid #e8c77a;background:#fff8e6;border-radius:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#jobSel{margin-top:4px}

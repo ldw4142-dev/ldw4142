@@ -127,3 +127,4 @@ label.btn.sec{border-color:var(--line);color:var(--ink)}
 .checks small.due{font-family:inherit;font-weight:700;background:#eef1f4;color:var(--ink,#1c2430);border-radius:8px;padding:1px 7px;white-space:nowrap}
 .checks small.due.near{background:#fff3d6;color:#8a5a00}.checks small.due.late{background:#fde2e0;color:#a3261c}
 .nxrow{border-top:1px solid #eef1f4;padding-top:8px;margin-top:8px}
+[hidden]{display:none!important}

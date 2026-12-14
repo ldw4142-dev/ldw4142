@@ -1,6 +1,9 @@
 (function () {
-  if (window.WBSITE) WBSITE.jobLink('../'); // 오늘 과업으로 돌아가는 링크(site.js)
-  const NKEY = 'nde-project-v1', LKEY = 'nde-log-v1';
+  // 수량산출과 같은 과업 칸을 읽고 씀: 주소 ?job= 또는 오늘 과업. 과업 없음이면 예전 칸.
+  const W = window.WBSITE;
+  const PICK = W ? W.pickJob(location.search) : { id: '', jobs: [], job: null };
+  const NKEY = W ? W.jobKey('nde-project-v1', PICK.id) : 'nde-project-v1', LKEY = W ? W.jobKey('nde-log-v1', PICK.id) : 'nde-log-v1';
+  if (W) W.jobLink('../', PICK.id || undefined); // 과업 화면으로 돌아가는 링크
   let data = null, proj = { structures: [], settings: {} }, log = {}, active = null;
   const $ = (id) => document.getElementById(id);
   function h(tag, attrs, ...kids) {
@@ -92,6 +95,11 @@
     try { const p = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (p && p.structures) proj = p; } catch (e) { /* 무시 */ }
     try { log = JSON.parse(localStorage.getItem(LKEY) || '{}') || {}; } catch (e) { log = {}; }
     try { data = await (await fetch('../nde/rules/2026.json', { cache: 'no-cache' })).json(); } catch (e) { document.body.prepend(h('p', { class: 'badge' }, '기준 파일을 불러오지 못했습니다.')); return; }
+    const sel = $('jobSel');
+    sel.append(h('option', { value: '' }, '과업 없음 (예전 목록)'));
+    PICK.jobs.filter((j) => j.kind !== 'periodic' || j.id === PICK.id).forEach((j) => sel.append(h('option', { value: j.id }, j.name || '이름 없는 과업')));
+    sel.value = PICK.id; sel.onchange = () => { location.search = '?job=' + encodeURIComponent(sel.value); };
+    $('ndeLink').href = '../nde/' + (PICK.id ? '?job=' + encodeURIComponent(PICK.id) : '?job=');
     const has = proj.structures.length > 0;
     $('empty').hidden = has; $('top').hidden = !has; $('act').hidden = !has;
     if (!has) return;

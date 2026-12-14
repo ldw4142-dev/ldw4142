@@ -14,6 +14,8 @@
 </header>
 <main>
   <section id="projectBox">
+    <label>과업 <select id="jobSel"></select></label>
+    <div id="moveBox" class="movebox" hidden></div>
     <label>프로젝트 이름 <input id="projName" placeholder="예: ○○국도 정밀안전점검"></label>
     <div class="row">
       <label class="inline">‘N당 1개소 추가’ 계산
@@ -32,6 +34,7 @@
       <input id="newName" placeholder="구조물 이름 (예: 학야교 광주방향)">
       <button id="addBtn" class="primary">추가</button>
     </div>
+    <div id="nameChips" class="chips" hidden></div>
   </section>
 
   <section>

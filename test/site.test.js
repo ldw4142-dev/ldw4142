@@ -22,4 +22,16 @@ assert.strictEqual(W.diff(S, null, st2).length, 0);
 S = { project: st1.name, facility: st1.facility };
 W.fill(S, null, st1); W.fill(S, null, { name: '다른 과업', facility: st2.facility });
 assert.deepStrictEqual([S.project, S.facility], ['다른 과업', st2.facility]);
+// 비파괴 수량산출·데이터 정리의 과업별 칸: 주소 ?job= 우선, 빈 값은 과업 없음, 없는 과업도 과업 없음, 그 밖에는 오늘 과업
+const db = { jobs: [{ id: 'ja', facilities: '가람교 (2종, PSC I형 거더교, L=120m)\n나래교 (2종, RC 슬래브교, L=36m)\n' }, { id: 'jb', facilities: '' }], active: 'ja' };
+assert.strictEqual(W.pickJob('', db).id, 'ja');
+assert.strictEqual(W.pickJob('?job=jb', db).id, 'jb');
+assert.strictEqual(W.pickJob('?job=', db).id, '');
+assert.strictEqual(W.pickJob('?job=zz', db).id, '');
+assert.strictEqual(W.pickJob('', { jobs: [] }).id, '');
+assert.strictEqual(W.jobKey('nde-project-v1', 'ja'), 'nde-project-v1:ja');
+assert.strictEqual(W.jobKey('nde-project-v1', ''), 'nde-project-v1'); // 예전 칸 그대로
+assert.deepStrictEqual(W.facNames(db.jobs[0]), ['가람교', '나래교']);
+assert.deepStrictEqual(W.facNames(db.jobs[1]), []);
+assert.deepStrictEqual(W.facNames(null), []);
 console.log('site ok');

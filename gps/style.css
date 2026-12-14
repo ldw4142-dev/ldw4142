@@ -89,3 +89,4 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px
 .sec-o1{order:1}.sec-o2{order:2}.sec-o3{order:3}.sec-o4{order:4}.sec-o5{order:5}.sec-o6{order:6}.sec-o7{order:7}
 .two{display:flex;flex-direction:column}
 @media(min-width:900px){.two{display:grid}}
+[hidden]{display:none!important}

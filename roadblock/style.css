@@ -66,3 +66,4 @@ details{margin-top:8px}
   @page{size:A4;margin:14mm}
 }
 .ext a.call{flex:1 1 140px;justify-content:center}
+[hidden]{display:none!important}
