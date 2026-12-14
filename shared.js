@@ -109,7 +109,7 @@ window.WB = (function () {
       if (s.url) { const a = el('a', '', s.t); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } else li.append(el('span', '', s.t));
       li.append(el('small', '', ' · 확인 ' + s.read)); ul.append(li);
     });
-    c.append(ul); c.append(el('p', 'note', '세부지침 공통편·교량편·터널편 원문은 아직 쪽수까지 대조하지 않았습니다. 최종 판단과 책임은 책임기술자에게 있습니다.'));
+    c.append(ul); c.append(el('p', 'note', '세부지침 공통편·교량편은 원문 쪽수까지 대조했고, 터널편과 3종 매뉴얼은 아직 대조하지 않았습니다. 최종 판단과 책임은 책임기술자에게 있습니다.'));
     return c;
   };
   return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav, basisTag, sourcesCard };

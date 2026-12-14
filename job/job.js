@@ -91,7 +91,7 @@
     const task = (cfg.tasks || []).find((t) => t.id === j.kind) || {};
     dynR.append(checklist('현장 준비물', (cfg.kit || []).filter((it) => J.applies(it, j.kind)), j.kit));
     const rv = (task.check || []).concat(cfg.review || []).filter((x, i, a) => a.findIndex((y) => y.t === x.t) === i);
-    dynR.append(checklist('검수 체크 (납품 전)', rv, j.review, '항목마다 근거 수준을 표시했습니다. 지침·자료 기준 항목은 원문 쪽수 대조 전입니다.'));
+    dynR.append(checklist('검수 체크 (납품 전)', rv, j.review, '항목마다 근거 수준을 표시했습니다. 지침·자료 기준 항목은 세부지침(2026.1) 원문 쪽수나 국토안전관리원 개정 안내 자료로 확인했습니다.'));
 
     const nx = card('차기 점검 시기 (참고)');
     const g = el('div', 'sform');
