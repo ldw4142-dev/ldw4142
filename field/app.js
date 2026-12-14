@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = window.FieldLib;
-  const VER = '2026-12-14a';
+  const VER = '2026-12-14b';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -273,19 +273,30 @@
   const activeId = () => { try { return (JSON.parse(localStorage.getItem('jobs.v1')) || {}).active || ''; } catch (e) { return ''; } };
 
   /* ---------- 시작 ---------- */
+  // 여는 중에 멈추거나 오류가 나면 빈 화면 대신 이유를 보여 줌
+  let stage = '시작';
+  function showFail(msg) {
+    const box = $('jobnote'); if (!box) return;
+    box.innerHTML = `<div class="w">현장 어플을 여는 중 문제가 생겼습니다(${esc(stage)}): ${esc(msg)}. 화면을 새로 고쳐 보시고, 그래도 같으면 이 문장을 알려 주세요.</div>`; box.hidden = false;
+  }
   async function init() {
     $('ver').textContent = VER;
+    let done = false; setTimeout(() => { if (!done) showFail('응답이 없습니다'); }, 6000);
+    try { await start(); done = true; } catch (e) { done = true; showFail((e && (e.name + ': ' + e.message)) || String(e)); }
+  }
+  async function start() {
+    stage = '버튼 연결';
     bind();
-    const saved = await kvGet('cfg');
+    stage = '목록 읽기'; const saved = await kvGet('cfg');
     if (saved) cfg = saved; else { try { cfg = await (await fetch('config.sample.json')).json(); } catch (e) { /* 기본값 유지 */ } }
     cfgName = (await kvGet('cfgName')) || '';
     // 오늘 갈 시설물이 바뀐 때만 그쪽으로 맞춤(현장에서 직접 바꾼 시설물은 다시 열어도 유지)
-    if (window.WBSITE) { JOB = window.WBSITE.pickJob(location.search).job || null; jobId = JOB ? JOB.id : ''; }
+    stage = '과업 확인'; if (window.WBSITE) { JOB = window.WBSITE.pickJob(location.search).job || null; jobId = JOB ? JOB.id : ''; }
     const kSeen = jobId ? 'todaySeen:' + jobId : 'todaySeen';
-    const tf = todayFacility(); const seen = await kvGet(kSeen);
+    stage = '오늘 시설물'; const tf = todayFacility(); const seen = await kvGet(kSeen);
     if (tf && tf !== seen) { await kvSet(kSeen, tf); await kvSet(kFac(), tf); }
     facility = (await kvGet(kFac())) || ''; overlayOn = (await kvGet('overlay')) !== false;
-    records = await recAll(); renderFac(); await newNo(); renderForm(); renderList(); jobNote();
+    stage = '기록 읽기'; records = await recAll(); stage = '화면 그리기'; renderFac(); await newNo(); renderForm(); renderList(); jobNote(); stage = '끝';
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
