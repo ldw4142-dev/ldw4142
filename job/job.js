@@ -4,9 +4,14 @@
   const cfg = await loadCfg('../');
   const main = document.getElementById('main');
   const q = new URLSearchParams(location.search);
-  buildNav(document.getElementById('nav'), cfg, '../', 'jobs');
   let db = J.load();
   const KINDS = cfg.kinds || {};
+  const j0 = db.jobs.find((x) => x.id === q.get('id'));
+  // 과업 화면에서는 그 과업의 업무 메뉴가 켜지고, 뒤로 가기는 그 업무의 과업 목록으로 갑니다.
+  buildNav(document.getElementById('nav'), cfg, '../', j0 ? j0.kind : 'jobs');
+  const back = document.querySelector('header .back');
+  const setBack = (k) => { if (back && KINDS[k]) { back.href = '../task/?id=' + k; back.textContent = '← ' + KINDS[k] + ' 과업'; } };
+  if (j0) setBack(j0.kind);
   const GRADES = ['', 'A', 'B', 'C', 'D', 'E'];
 
   if (q.get('new')) {
@@ -34,7 +39,7 @@
     else if (type === 'area') { i = el('textarea'); i.rows = 3; }
     else { i = el('input'); i.type = type; }
     if (type !== 'select') i.value = j[key] || '';
-    i.oninput = i.onchange = () => { j[key] = i.value; save(); if (key === 'name') setTitle(); if (key === 'kind' || key === 'grade' || key === 'completed' || key === 'due' || key === 'start' || key === 'facilities') redraw(); if (key === 'facilities') drawFac(); if (db.active === j.id) J.setActive(db, j.id); };
+    i.oninput = i.onchange = () => { j[key] = i.value; save(); if (key === 'name') setTitle(); if (key === 'kind') setBack(j.kind); if (key === 'kind' || key === 'grade' || key === 'completed' || key === 'due' || key === 'start' || key === 'facilities') redraw(); if (key === 'facilities') { drawFac(); drawSpans(); } if (db.active === j.id) J.setActive(db, j.id); };
     l.append(i); if (type === 'area') l.classList.add('full'); f.append(l);
   };
   field('name', '과업명', 'text');
@@ -55,6 +60,19 @@
     lb.append(sel); facBox.append(lb);
   }
   drawFac();
+  // 시설물별 경간 구성: 현장 어플의 경간 선택 목록으로 쓰입니다(쉼표로 구분, 비우면 현장에서 직접 입력).
+  const spanBox = el('div', 'sform'); info.append(spanBox);
+  function drawSpans() {
+    spanBox.textContent = ''; const l = J.facList(j); if (!l.length) return;
+    l.forEach((fac) => {
+      const lb = el('label', 'full'); lb.append(el('span', '', '경간 구성 · ' + fac.split('(')[0].trim()));
+      const i = el('input'); i.type = 'text'; i.placeholder = '예: A1-P1, P1-P2, P2-A2'; i.value = (j.spans && j.spans[fac]) || '';
+      i.oninput = () => { j.spans = j.spans || {}; if (i.value.trim()) j.spans[fac] = i.value; else delete j.spans[fac]; save(); };
+      lb.append(i); spanBox.append(lb);
+    });
+    spanBox.append(el('p', 'note full', '현장 어플에서 이 과업을 열면 경간 선택 목록이 됩니다. 비워 두면 현장에서 직접 입력합니다.'));
+  }
+  drawSpans();
   const act = el('div', 'srow');
   const on = el('button', db.active === j.id ? 'sec' : 'pri', db.active === j.id ? '오늘 현장으로 선택됨' : '오늘 현장으로');
   on.type = 'button'; on.onclick = () => { J.setActive(db, j.id); on.textContent = '오늘 현장으로 선택됨'; on.className = 'sec'; };
@@ -82,7 +100,10 @@
         lab.append(el('small', 'due' + (n === null ? '' : n < 0 ? ' late' : n <= 3 ? ' near' : ''), due ? `기한 ${due.slice(5).replace('-', '/')} · ${J.ddayText(n)}` : (it.due.from === 'start' ? '착수일을 넣으면 기한 계산' : '점검 완료일을 넣으면 기한 계산')));
       }
       li.append(lab);
-      if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href.replace('{job}', encodeURIComponent(j.id)); li.append(a); }
+      if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href.replace('{job}', encodeURIComponent(j.id));
+        // 과업 번호를 받지 않는 도구(도로차단·드론·GPS)는 오늘 현장 기준이므로 이 과업을 오늘 현장으로 맞춘 뒤 엽니다.
+        if (it.href.indexOf('{job}') < 0) a.onclick = () => { if (db.active !== j.id) J.setActive(db, j.id); };
+        li.append(a); }
       ul.append(li);
     });
     c.append(ul); if (note) c.append(el('p', 'note', note));

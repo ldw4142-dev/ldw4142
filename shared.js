@@ -84,7 +84,13 @@ window.WB = (function () {
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
     const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무'));
-    (cfg.tasks || []).forEach((t) => g1.append(a(base + 'task/?id=' + t.id, t.title, null, cur === t.id)));
+    // 업무마다 진행 중 과업 수(과업 기록이 있는 화면에서만)
+    let db = null; try { if (window.JOBS) db = window.JOBS.load(); } catch (e) { db = null; }
+    (cfg.tasks || []).forEach((t) => {
+      const x = a(base + 'task/?id=' + t.id, t.title, null, cur === t.id);
+      if (db) { const n = db.jobs.filter((j) => j.kind === t.id && window.JOBS.progress(j, cfg.stages).pct < 100).length; if (n) { const c = el('span', 'ncount', String(n)); c.title = `진행 중 과업 ${n}개`; x.append(c); } }
+      g1.append(x);
+    });
     nav.append(g1);
     const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '공통 도구'));
     (cfg.tools || []).forEach((t) => g2.append(a(base + t.href, t.title, t.icon, false)));

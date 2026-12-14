@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = window.FieldLib;
-  const VER = '2026-12-02a';
+  const VER = '2026-12-14a';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -35,12 +35,20 @@
   let cur = blank();
   function blank() { return { id: undefined, photo: null, when: null, 부재: '', 경간: '', 세부위치: '', 손상종류: '', 균열폭_mm: '', 길이_m: '', 면적_m2: '', 신규기존: '', 전차사진번호: '', 사진번호: '' }; }
   let urls = [];
-  const facRecs = () => records.filter((r) => r.구조물명 === facility);
+  // 과업별로 기록을 나눔: 과업에서 연 어플은 그 과업 기록만 보고, 번호를 매기고, 내보냅니다.
+  let JOB = null; let jobId = '';
+  const jrecs = () => records.filter((r) => (r.과업 || '') === jobId);
+  const facRecs = () => jrecs().filter((r) => r.구조물명 === facility);
+  const kFac = () => (jobId ? 'facility:' + jobId : 'facility');
+  const kStart = (f) => (jobId ? 'start:' + jobId + ':' + f : 'start:' + f);
+  // 화면에 쓰는 시설물 목록: 과업이 있으면 과업 시설물, 없으면 불러온 목록(또는 예시)
+  let view = cfg;
 
   /* ---------- 화면: 시설물·목록 ---------- */
   function renderFac() {
-    const names = Object.keys(cfg.시설물 || {});
-    $('fac').innerHTML = names.length ? names.map((n) => `<option ${n === facility ? 'selected' : ''}>${esc(n)}</option>`).join('') : '<option value="">설정에서 목록을 불러오세요</option>';
+    view = makeView();
+    const names = Object.keys(view.시설물 || {});
+    $('fac').innerHTML = names.length ? names.map((n) => `<option ${n === facility ? 'selected' : ''}>${esc(n)}</option>`).join('') : `<option value="">${JOB ? '과업에 시설물을 적어 주세요' : '설정에서 목록을 불러오세요'}</option>`;
     if (!names.includes(facility)) facility = names[0] || '';
     $('fac').value = facility;
   }
@@ -48,9 +56,12 @@
     return `<option value="">${first}</option>` + (list || []).map((v) => `<option ${v === val ? 'selected' : ''}>${esc(v)}</option>`).join('');
   }
   function renderForm() {
-    const fc = (cfg.시설물 || {})[facility] || {};
-    $('member').innerHTML = opts(fc.부재, cur.부재, '선택');
-    $('span').innerHTML = opts(fc.경간, cur.경간, '선택');
+    const fc = (view.시설물 || {})[facility] || {};
+    // 목록이 있으면 고르고, 없으면 직접 적습니다(직접 적은 부재는 같은 시설물에서 다시 고를 수 있게 제안).
+    const pick = (sel, txt, list, val) => { const has = !!(list && list.length); $(sel).hidden = !has; $(txt).hidden = has; if (has) $(sel).innerHTML = opts(list, val, '선택'); else $(txt).value = val || ''; };
+    pick('member', 'member-t', fc.부재, cur.부재);
+    pick('span', 'span-t', fc.경간, cur.경간);
+    $('member-dl').innerHTML = [...new Set(facRecs().map((r) => r.부재).filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join('');
     $('kinds').innerHTML = (cfg.손상종류 || []).map((k) => `<button type="button" data-k="${esc(k)}" class="${k === cur.손상종류 ? 'on' : ''}">${esc(k)}</button>`).join('');
     $('detail').value = cur.세부위치; $('cw').value = cur.균열폭_mm; $('len').value = cur.길이_m; $('area').value = cur.면적_m2; $('prev').value = cur.전차사진번호;
     for (const b of $('isnew').children) b.classList.toggle('on', b.dataset.v === cur.신규기존);
@@ -65,30 +76,30 @@
     renderWarn();
   }
   function formRecord() {
-    return { id: cur.id, hasPhoto: !!cur.photo, 구조물명: facility, 사진번호: cur.사진번호, 부재: cur.부재, 경간: cur.경간, 세부위치: cur.세부위치.trim(), 손상종류: cur.손상종류, 균열폭_mm: cur.균열폭_mm, 길이_m: cur.길이_m, 면적_m2: cur.면적_m2, 신규기존: cur.신규기존, 전차사진번호: String(cur.전차사진번호 || '').trim() };
+    return { id: cur.id, hasPhoto: !!cur.photo, 과업: jobId, 구조물명: facility, 사진번호: cur.사진번호, 부재: cur.부재, 경간: cur.경간, 세부위치: cur.세부위치.trim(), 손상종류: cur.손상종류, 균열폭_mm: cur.균열폭_mm, 길이_m: cur.길이_m, 면적_m2: cur.면적_m2, 신규기존: cur.신규기존, 전차사진번호: String(cur.전차사진번호 || '').trim() };
   }
   function renderWarn() {
-    const w = L.warnings(formRecord(), cfg, records);
+    const w = L.warnings(formRecord(), view, jrecs());
     $('warn').innerHTML = w.map((t) => `<li>${esc(t)}</li>`).join('');
   }
   async function newNo() {
-    const start = parseInt(await kvGet('start:' + facility), 10) || 1;
-    cur.사진번호 = L.nextNo(records, facility, start);
+    const start = parseInt(await kvGet(kStart(facility)), 10) || 1;
+    cur.사진번호 = L.nextNo(jrecs(), facility, start);
   }
   function renderList() {
     urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
     const rs = [...facRecs()].sort((a, b) => Number(b.사진번호) - Number(a.사진번호));
     const n = rs.length, nw = rs.filter((r) => r.신규기존 === '신규').length, ol = rs.filter((r) => r.신규기존 === '기존').length;
-    const chk = rs.filter((r) => L.warnings({ ...r, hasPhoto: !!r.photo }, cfg, records).length).length;
+    const chk = rs.filter((r) => L.warnings({ ...r, hasPhoto: !!r.photo }, view, jrecs()).length).length;
     const out = rs.filter((r) => r.exportedAt).length;
     $('summary').innerHTML = `<span class="chip">${esc(facility || '시설물 없음')} ${n}건</span><span class="chip">신규 ${nw}</span><span class="chip">기존 ${ol}</span><span class="chip ${chk ? '' : 'off'}">확인 ${chk}</span><span class="chip off">내보냄 ${out}</span>`;
     $('list').innerHTML = rs.map((r) => {
       const u = r.photo ? URL.createObjectURL(r.photo) : ''; if (u) urls.push(u);
-      const bad = L.warnings({ ...r, hasPhoto: !!r.photo }, cfg, records).length;
+      const bad = L.warnings({ ...r, hasPhoto: !!r.photo }, view, jrecs()).length;
       const size = [r.균열폭_mm !== '' && r.균열폭_mm != null ? 'cw=' + r.균열폭_mm + '㎜' : '', r.길이_m ? 'L=' + r.길이_m + 'm' : '', r.면적_m2 ? 'A=' + r.면적_m2 + '㎡' : ''].filter(Boolean).join(' ');
       return `<li><button class="row" type="button" data-id="${r.id}"><img alt="" src="${u}"><span><b class="mono">${esc(r.사진번호)}</b> ${esc(r.부재)} ${esc(r.손상종류)}<span class="tag">${esc(r.신규기존 || '-')}</span>${bad ? '<span class="tag w">확인</span>' : ''}<small>${esc(r.경간)} ${esc(r.세부위치)} ${esc(size)}</small><small class="mono">${esc(r.조사일시)}${r.exportedAt ? ' · 내보냄' : ''}</small></span></button></li>`;
     }).join('') || '<li class="hint">아직 기록이 없습니다.</li>';
-    $('count').textContent = records.length ? String(records.length) : '';
+    const nj = jrecs().length; $('count').textContent = nj ? String(nj) : '';
   }
 
   /* ---------- 사진 ---------- */
@@ -138,21 +149,21 @@
   }
   async function buildZip() {
     const photos = {}; const recs = [];
-    for (const r of records) {
-      const { photo, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
+    for (const r of jrecs()) {
+      const { photo, 과업, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
       if (photo) { const b = await withOverlay(photo, r); photos[`${r.구조물명}|${r.사진번호}`] = new Uint8Array(await b.arrayBuffer()); }
     }
     return L.buildExport(recs, photos, VER);
   }
   async function doExport(share) {
-    if (!records.length) return alert('내보낼 기록이 없습니다');
+    if (!jrecs().length) return alert('내보낼 기록이 없습니다');
     $('export').disabled = true; $('export').textContent = '만드는 중...';
     try {
       const z = await buildZip(); const blob = new Blob([z.bytes], { type: 'application/zip' });
       const now = new Date().toISOString();
       if (share) { const f = new File([blob], z.name, { type: 'application/zip' }); await navigator.share({ files: [f], title: z.name }); }
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = z.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-      for (const r of records) { r.exportedAt = now; await recPut(r); }
+      for (const r of jrecs()) { r.exportedAt = now; await recPut(r); }
       records = await recAll(); renderList();
     } catch (e) { if (e && e.name !== 'AbortError') alert('내보내기에 실패했습니다: ' + e.message); }
     finally { $('export').disabled = false; $('export').textContent = '내보내기 (엑셀 + 사진)'; }
@@ -165,9 +176,12 @@
   }
   async function renderSettings() {
     const names = Object.keys(cfg.시설물 || {});
-    $('cfg-info').textContent = `시설물 ${names.length}곳, 손상종류 ${(cfg.손상종류 || []).length}개. ` + ((await kvGet('cfgName')) ? '불러온 파일: ' + (await kvGet('cfgName')) : '기본 예시 목록을 쓰는 중입니다.');
+    const src = (await kvGet('cfgName')) ? '불러온 파일: ' + (await kvGet('cfgName')) : '기본 예시 목록을 쓰는 중입니다.';
+    $('cfg-info').textContent = JOB
+      ? `시설물은 과업(${JOB.name || '이름 없는 과업'})에서 가져옵니다. 불러온 목록은 부재·경간을 채우는 데만 씁니다. ${src}`
+      : `시설물 ${names.length}곳, 손상종류 ${(cfg.손상종류 || []).length}개. ` + src;
     $('overlay').checked = overlayOn;
-    $('start').value = (await kvGet('start:' + facility)) || '';
+    $('start').value = (await kvGet(kStart(facility))) || '';
     let t = '기록은 이 폰에만 저장됩니다.';
     if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); t += ` 사용 ${(e.usage / 1048576).toFixed(1)}MB / 한도 ${(e.quota / 1048576).toFixed(0)}MB.`; }
     if (navigator.storage && navigator.storage.persisted) t += (await navigator.storage.persisted()) ? ' 삭제 방지 켜짐.' : ' 삭제 방지 꺼짐(브라우저가 공간 부족 시 지울 수 있으니 자주 내보내세요).';
@@ -177,14 +191,14 @@
   /* ---------- 이벤트 ---------- */
   function bind() {
     document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
-    $('fac').addEventListener('change', async () => { facility = $('fac').value; await kvSet('facility', facility); cur = blank(); await newNo(); renderForm(); renderList(); });
+    $('fac').addEventListener('change', async () => { facility = $('fac').value; await kvSet(kFac(), facility); cur = blank(); await newNo(); renderForm(); renderList(); });
     $('file').addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
       cur.photo = await resize(f); if (!cur.when || !cur.id) cur.when = L.dateText(new Date());
       if (!cur.사진번호) await newNo(); renderForm(); e.target.value = '';
     });
-    const sync = () => { cur.부재 = $('member').value; cur.경간 = $('span').value; cur.세부위치 = $('detail').value; cur.균열폭_mm = $('cw').value; cur.길이_m = $('len').value; cur.면적_m2 = $('area').value; cur.전차사진번호 = $('prev').value; renderWarn(); };
-    for (const id of ['member', 'span', 'detail', 'cw', 'len', 'area', 'prev']) $(id).addEventListener('input', sync);
+    const sync = () => { cur.부재 = $('member').hidden ? $('member-t').value.trim() : $('member').value; cur.경간 = $('span').hidden ? $('span-t').value.trim() : $('span').value; cur.세부위치 = $('detail').value; cur.균열폭_mm = $('cw').value; cur.길이_m = $('len').value; cur.면적_m2 = $('area').value; cur.전차사진번호 = $('prev').value; renderWarn(); };
+    for (const id of ['member', 'member-t', 'span', 'span-t', 'detail', 'cw', 'len', 'area', 'prev']) $(id).addEventListener('input', sync);
     $('kinds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur.손상종류 = cur.손상종류 === b.dataset.k ? '' : b.dataset.k; renderForm(); });
     $('isnew').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur.신규기존 = b.dataset.v; if (cur.신규기존 === '신규') cur.전차사진번호 = ''; renderForm(); });
     $('save').addEventListener('click', save);
@@ -194,7 +208,7 @@
     $('export').addEventListener('click', () => doExport(false));
     $('share').addEventListener('click', () => doExport(true));
     $('overlay').addEventListener('change', async () => { overlayOn = $('overlay').checked; await kvSet('overlay', overlayOn); });
-    $('start').addEventListener('change', async () => { await kvSet('start:' + facility, $('start').value.trim()); await newNo(); renderForm(); });
+    $('start').addEventListener('change', async () => { await kvSet(kStart(facility), $('start').value.trim()); await newNo(); renderForm(); });
     $('cfg-file').addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
       try {
@@ -210,23 +224,49 @@
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.zip', { type: 'application/zip' })] })) $('share').hidden = false;
   }
 
-  /* ---------- 오늘 과업과 맞추기 ---------- */
-  // 과업 시설물 이름(괄호 앞)과 목록 이름(괄호 앞)이 같으면 같은 시설물로 봄
+  /* ---------- 과업과 맞추기 ---------- */
+  // 과업 시설물 한 줄 ↔ 목록 이름: 같은 이름 먼저, 아니면 괄호 앞 이름이 서로 하나씩만 있을 때 같은 시설물로 봄
   const base = (n) => String(n || '').split('(')[0].trim();
-  function jobNote() {
-    const W = window.WBSITE; const box = $('jobnote'); if (!W || !box) return;
-    const P = W.pickJob(location.search); const j = P.job; if (!j) { box.hidden = true; return; }
-    const names = Object.keys(cfg.시설물 || {}); const have = new Set(names.map(base));
-    const miss = W.facNames(j).filter((n) => !have.has(n));
-    const src = cfgName ? '불러온 파일(' + cfgName + ')' : '예시 목록';
-    box.innerHTML = `<a href="../job/?id=${encodeURIComponent(j.id)}">${esc((j.id === activeId() ? '오늘 과업: ' : '과업: ') + (j.name || '이름 없는 과업'))} →</a>`
-      + (miss.length ? `<div class="w">이 과업 시설물 중 ${esc(miss.join(', '))}이(가) 아래 목록에 없습니다. 지금 목록은 ${esc(src)}입니다. 그대로 저장하면 다른 시설물로 기록됩니다. 설정 → 목록 파일 불러오기에서 이 과업의 가져오기설정.json을 넣어 주세요.</div>` : '');
-    box.hidden = false;
+  const lines = (j) => String((j && j.facilities) || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const split = (t) => String(t || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
+  function matchKey(line, ls) {
+    const keys = Object.keys(cfg.시설물 || {}); if (keys.includes(line)) return line;
+    const b = base(line); if (ls.filter((x) => base(x) === b).length !== 1) return '';
+    const hit = keys.filter((k) => base(k) === b); return hit.length === 1 ? hit[0] : '';
   }
-  // 오늘 갈 시설물이 목록에 있으면 그 시설물로 시작
+  // 줄 → 기록에 쓸 구조물명: 목록에 있으면 그 이름(작성기 가져오기와 같게), 없으면 괄호 앞 이름(겹치면 줄 전체)
+  function nameOf(line, ls) { const k = matchKey(line, ls); if (k) return k; const b = base(line); return b && ls.filter((x) => base(x) === b).length === 1 ? b : line; }
+  function makeView() {
+    if (!JOB) return cfg;
+    const ls = lines(JOB); const map = {};
+    ls.forEach((line) => {
+      const k = matchKey(line, ls); const fc = k ? cfg.시설물[k] || {} : {};
+      const sp = split(JOB.spans && JOB.spans[line]);
+      map[nameOf(line, ls)] = { 부재: fc.부재 || [], 경간: sp.length ? sp : (fc.경간 || []), _line: line };
+    });
+    return { ...cfg, 시설물: map };
+  }
+  function jobNote() {
+    const box = $('jobnote'); if (!box) return;
+    const others = records.filter((r) => (r.과업 || '') !== jobId).length;
+    if (!JOB) {
+      box.innerHTML = others ? `<span>과업별로 저장한 기록 ${others}건은 과업 화면의 현장 어플 열기에서 보입니다.</span>` : '';
+      box.hidden = !others; return;
+    }
+    const noMem = Object.keys(view.시설물 || {}).filter((n) => !(view.시설물[n].부재 || []).length);
+    const noSpan = Object.keys(view.시설물 || {}).filter((n) => !(view.시설물[n].경간 || []).length);
+    let h = `<a href="../job/?id=${encodeURIComponent(JOB.id)}">${esc((JOB.id === activeId() ? '오늘 과업: ' : '과업: ') + (JOB.name || '이름 없는 과업'))} →</a>`;
+    h += `<span>시설물은 이 과업에서 가져옵니다. 기록도 이 과업 것만 보이고 내보냅니다.</span>`;
+    if (noMem.length || noSpan.length) h += `<div class="w">${noMem.length ? `부재 목록이 없어 직접 적습니다: ${esc(noMem.join(', '))}. 설정 → 목록 파일 불러오기에서 가져오기설정.json을 넣으면 목록에서 고릅니다.` : ''}${noMem.length && noSpan.length ? ' ' : ''}${noSpan.length ? `경간은 과업 화면의 경간 구성에 적으면 목록이 됩니다(비우면 직접 입력): ${esc(noSpan.join(', '))}.` : ''}</div>`;
+    if (others) h += `<span>다른 과업이나 과업 없이 저장한 기록 ${others}건은 여기서 보이지 않습니다. <a href="./?job=">과업 없이 열기</a></span>`;
+    box.innerHTML = h; box.hidden = false;
+  }
+  // 오늘 갈 시설물: 과업이 오늘 과업이면 그 과업의 오늘 시설물, 아니면 오늘 현장 이름과 같은 목록 이름
   function todayFacility() {
     const W = window.WBSITE; if (!W) return '';
-    const want = base(W.site().facility); if (!want) return '';
+    const sf = W.site().facility; if (!sf) return '';
+    if (JOB) { if (JOB.id !== activeId()) return ''; const ls = lines(JOB); return ls.includes(sf) ? nameOf(sf, ls) : ''; }
+    const want = base(sf);
     return Object.keys(cfg.시설물 || {}).find((n) => base(n) === want) || '';
   }
   let cfgName = '';
@@ -240,9 +280,11 @@
     if (saved) cfg = saved; else { try { cfg = await (await fetch('config.sample.json')).json(); } catch (e) { /* 기본값 유지 */ } }
     cfgName = (await kvGet('cfgName')) || '';
     // 오늘 갈 시설물이 바뀐 때만 그쪽으로 맞춤(현장에서 직접 바꾼 시설물은 다시 열어도 유지)
-    const tf = todayFacility(); const seen = await kvGet('todaySeen');
-    if (tf && tf !== seen) { await kvSet('todaySeen', tf); await kvSet('facility', tf); }
-    facility = (await kvGet('facility')) || ''; overlayOn = (await kvGet('overlay')) !== false;
+    if (window.WBSITE) { JOB = window.WBSITE.pickJob(location.search).job || null; jobId = JOB ? JOB.id : ''; }
+    const kSeen = jobId ? 'todaySeen:' + jobId : 'todaySeen';
+    const tf = todayFacility(); const seen = await kvGet(kSeen);
+    if (tf && tf !== seen) { await kvSet(kSeen, tf); await kvSet(kFac(), tf); }
+    facility = (await kvGet(kFac())) || ''; overlayOn = (await kvGet('overlay')) !== false;
     records = await recAll(); renderFac(); await newNo(); renderForm(); renderList(); jobNote();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

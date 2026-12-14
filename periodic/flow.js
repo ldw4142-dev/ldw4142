@@ -16,6 +16,8 @@
     const link = !s.soon && s.href;
     const card = el(link ? 'a' : 'div', 'card');
     if (link) card.href = s.href;
+    // 현장 어플은 지금 과업(주소 ?job= 또는 오늘 과업)의 시설물로 엽니다.
+    if (link && /field\/$/.test(s.href) && window.WBSITE) { const pj = window.WBSITE.pickJob(location.search); if (pj.id) card.href = s.href + '?job=' + encodeURIComponent(pj.id); }
     card.append(el('span', 'n', i + 1));
     const body = el('div', 'body');
     body.append(el('b', '', s.title));

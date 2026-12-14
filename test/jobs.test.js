@@ -54,10 +54,10 @@ assert.strictEqual(J.itemDue(s1h, mf), '2026-11-17');
 const s6h = cfg.stages[5].items.find((it) => it.id === 's6h');
 assert.strictEqual(J.itemDue(s6h, mf), null);
 assert.strictEqual(J.itemDue(s6h, { completed: '2027-01-20' }), '2027-02-19');
-// 업무별 덮어쓰기: 정밀점검의 외관조사는 정기점검 화면으로 보내지 않음
+// 외관조사는 어느 업무든 그 과업의 현장 어플로 엶(업무 안내 화면으로 돌아가는 고리 없음)
 const s3a = cfg.stages[2].items.find((it) => it.id === 's3a');
-assert.strictEqual(J.itemFor(s3a, 'periodic').href, 'periodic/');
-assert.strictEqual(J.itemFor(s3a, 'precise-check').href, 'task/?id=precise-check');
+['periodic', 'precise-check', 'diagnosis'].forEach((k) => assert.strictEqual(J.itemFor(s3a, k).href, 'field/?job={job}'));
+cfg.stages.forEach((st) => st.items.forEach((it) => Object.keys(cfg.kinds).forEach((k) => { const h = J.itemFor(it, k).href || ''; assert.ok(!/^task\//.test(h), 'no task loop ' + it.id); })));
 assert.ok(/시행규칙 제2조제2호/.test(J.itemFor(s3a, 'precise-check').b));
 // 덮어쓰기 항목에도 근거가 있어야 함
 cfg.stages.forEach((st) => st.items.forEach((it) => Object.keys(it.by || {}).forEach((k) => { const x = J.itemFor(it, k); assert.ok(LV.includes(x.lv) && x.b, 'basis by ' + it.id + ' ' + k); assert.ok(cfg.kinds[k], 'kind ' + k); })));

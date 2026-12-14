@@ -128,3 +128,13 @@ label.btn.sec{border-color:var(--line);color:var(--ink)}
 .checks small.due.near{background:#fff3d6;color:#8a5a00}.checks small.due.late{background:#fde2e0;color:#a3261c}
 .nxrow{border-top:1px solid #eef1f4;padding-top:8px;margin-top:8px}
 [hidden]{display:none!important}
+.guide{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.guide>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:44px;align-content:center}
+.guide>summary::-webkit-details-marker{display:none}
+.guide>summary::before{content:'▸';color:var(--mut);font-size:12px;width:12px}.guide[open]>summary::before{content:'▾'}
+.guide>summary h2{margin:0;font-size:16px}.guide>summary small{color:var(--mut);font-size:13px}
+.guide .gbody{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.subh{margin:6px 0 0;font-size:15px}
+.tile.slim{flex-direction:row;justify-content:space-between;align-items:center;padding:10px 14px}.tile.slim small{color:var(--mut);font:500 12.5px "IBM Plex Mono",monospace}
+.ncount{margin-left:auto;font:500 12px "IBM Plex Mono",monospace;color:var(--mut)}
+

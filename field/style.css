@@ -55,5 +55,6 @@ select:disabled{background:#f4f6f8}
 .bar button{min-height:54px;font:inherit;background:none;border:0;color:var(--mute)}
 .bar button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
 .jobnote{margin-top:8px;font-size:13px;line-height:1.5}
+.jobnote span{display:block;margin-top:4px;color:var(--mut)}
 .jobnote a{color:var(--acc);font-weight:700;text-decoration:none}
 .jobnote .w{margin-top:6px;padding:8px 10px;border-radius:6px;background:var(--warnbg);color:var(--warn)}
