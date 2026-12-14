@@ -139,8 +139,9 @@
     else { g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (s.t === 'pg') { g.closePath(); g.globalAlpha = 0.22; g.fill(); g.globalAlpha = 1; } g.stroke(); }
     const a = G.anchor({ t: s.t, pts: P }); const t = G.label(r);
     g.font = `600 ${fs}px "Noto Sans KR","Malgun Gothic",sans-serif`; const w = g.measureText(t).width;
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(a[0] + lw * 3, a[1] - fs * 1.15, w + fs * 0.5, fs * 1.35);
-    g.fillStyle = col; g.fillText(t, a[0] + lw * 3 + fs * 0.25, a[1] - fs * 0.15);
+    const bx = a[0] + lw * 3, base = a[1] - lw * 2 - fs * 0.4; // 글자는 선 위쪽에 두어 손상선을 가리지 않게
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(bx, base - fs * 1.05, w + fs * 0.5, fs * 1.3);
+    g.fillStyle = col; g.fillText(t, bx + fs * 0.25, base);
     g.restore();
   }
   function paint() {
