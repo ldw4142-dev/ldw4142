@@ -34,7 +34,7 @@
     const cond = ((ls('cond.v1', {})[(j ? j.id : '') + '|' + fac]) || {}).last || null;
     const exp = j ? ls('exp.v1:' + j.id, null) : null;
     const expOk = exp && (!exp.facility || exp.facility === fac) ? exp : null;
-    return { job: j, fac, kinds: cfg.kinds || {}, recs, dura, cond, ovw: (ls('ovw.v1', {})[(j ? j.id : '') + '|' + fac]) || null, rep: ls('repair.v1', { 단가: {}, f: {} }), exp: expOk, expR, concl: (ls('concl.v1', {})[(j ? j.id : '') + '|' + fac]) || null };
+    return { job: j, fac, kinds: cfg.kinds || {}, recs, dura, cond, ovw: (ls('ovw.v1', {})[(j ? j.id : '') + '|' + fac]) || null, rep: ls('repair.v1', { 단가: {}, f: {} }), exp: expOk, expR, concl: (ls('concl.v1', {})[(j ? j.id : '') + '|' + fac]) || null, chk3: ((ls('chk3.v1', {})[(j ? j.id : '') + '|' + fac]) || {}).last || null };
   }
   const safe = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '_').trim() || '보고서';
   function dl(bytes, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }

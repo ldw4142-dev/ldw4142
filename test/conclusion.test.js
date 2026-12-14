@@ -20,3 +20,9 @@ assert(/C 등급이다./.test(t)); assert(/전회 B 등급에서 C 등급으로 
 assert(/신축이음·받침 1개소/.test(t));
 const t2 = C.draft({ fac: '나교', recs: [], cond: null }).text; assert(/손상 기록이 아직 없다/.test(t2) && /상태평가가 아직/.test(t2));
 console.log('conclusion ok');
+// 3종: 상태평가 대신 점검표 결과
+const RS = require('../hwp/sections.js'); const H = require('../lib/hwpx.js');
+const k3 = { fac: '작은교', recs: [], cond: null, chk3: { score: 4.69, scoreGrade: 'D', grade: 'E', avg: { 주요: 5, 일반: 3.75, 부대: null }, notes: ['교각·교대 e → E(종합점수 등급 D보다 나쁨)'] } };
+const t3 = C.draft(k3).text; assert(/종합점수 4.69점\(D 등급\)이며/.test(t3) && /E 등급으로 판단/.test(t3) && /1년에 3회/.test(t3));
+assert(RS.S[4].ready(k3).ok); const b3 = RS.build(H, [RS.S[4]], k3); assert(b3.length > 1000);
+console.log('conclusion 3종 ok');

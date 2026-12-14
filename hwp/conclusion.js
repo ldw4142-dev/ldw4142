@@ -43,6 +43,12 @@
       P.push(`따라서 ${c.fac || '대상 시설물'}의 안전등급은 ${T} 등급으로 판단` + (cmp ? `되며, ${cmp}.` : '된다.'));
       if (CYCLE[T]) P.push(`${T} 등급 시설물의 정밀안전점검은 ${CYCLE[T][0]}, 정밀안전진단은 ${CYCLE[T][1]} 실시한다(시설물안전법 시행령 별표 3, 확인 필요).`);
       src.push('상태평가·안전등급: 21·22번 결과');
+    } else if (c.chk3 && c.chk3.grade) {
+      const K = c.chk3; const T = K.grade;
+      P.push(`제3종시설물 정기안전점검 체크리스트로 평가한 결과 종합점수 ${n(K.score)}점(${K.scoreGrade} 등급)` + (K.notes && K.notes.length ? `이며, ${K.notes.join(', ')}에 따라 ${T} 등급으로 조정하였다.` : '이다.'));
+      P.push(`따라서 ${c.fac || '대상 시설물'}의 안전등급은 ${T} 등급으로 판단된다.`);
+      P.push(`다음 정기안전점검은 ${/[DE]/.test(T) ? '1년에 3회 이상(해빙기 전, 우기 전, 동절기 전)' : '반기에 1회 이상'} 실시한다(제3종시설물 정기안전점검 매뉴얼 2.1.1, 확인 필요).`);
+      src.push('3종 안전등급: 2번 점검표');
     } else P.push('상태평가가 아직 계산되지 않아 안전등급 문장은 빠졌다.');
     // 5 이동량
     if (c.exp && c.exp.items && c.exp.items.length && c.expR && E) {

@@ -92,11 +92,12 @@
     },
     {
       no: 5, title: '종합평가', basis: ['chk', '세부지침 안전등급 지정(상태평가·안전성평가 중 낮은 등급) — 원문 쪽수 대조 전'],
-      ready: (c) => (c.cond && c.cond.rows ? { ok: true, text: '준비됨' } : { ok: false, text: '상태평가 먼저' }),
+      ready: (c) => (c.cond && c.cond.rows ? { ok: true, text: '준비됨' } : c.chk3 && c.chk3.grade ? { ok: true, text: '준비됨 · 3종 점검표' } : { ok: false, text: '상태평가(또는 3종 점검표) 먼저' }),
       write(d, c) {
         const L = c.cond;
         d.h('5. 종합평가');
-        d.table([['구분', '결과'], ['상태평가', `${L.condGrade} (${n(L.condScore)})`], ['안전성평가', L.sg || '(실시하지 않음)'], ['안전등급(종합)', L.total || L.condGrade]], { widths: [1, 2] });
+        if (L && L.rows) d.table([['구분', '결과'], ['상태평가', `${L.condGrade} (${n(L.condScore)})`], ['안전성평가', L.sg || '(실시하지 않음)'], ['안전등급(종합)', L.total || L.condGrade]], { widths: [1, 2] });
+        else { const K = c.chk3; d.table([['구분', '결과'], ['주요시설 평균', n(K.avg.주요)], ['일반시설 평균', n(K.avg.일반)], ['부대시설 평균', n(K.avg.부대)], ['종합점수', `${n(K.score)} (${K.scoreGrade})`], ['안전등급', K.grade + (K.notes && K.notes.length ? ' (' + K.notes.join(', ') + ')' : '')]], { widths: [1, 2] }); }
         const CC = root.Concl || (typeof require !== 'undefined' ? require('./conclusion.js') : null);
         const text = (c.concl && c.concl.text) || (CC ? CC.draft(c).text : '');
         d.p('5.1 종합 결론' + (c.concl && c.concl.text ? '' : ' (자동 초안)'));
