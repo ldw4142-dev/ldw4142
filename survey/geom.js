@@ -31,7 +31,8 @@
     if (r.균열폭_mm !== '' && r.균열폭_mm != null) sz.push('w=' + r.균열폭_mm);
     if (r.길이_m !== '' && r.길이_m != null) sz.push('L=' + r.길이_m);
     if (r.면적_m2 !== '' && r.면적_m2 != null) sz.push('A=' + r.면적_m2);
-    return [r.사진번호 ? '#' + r.사진번호 : '', r.손상종류 || '', sz.join(' ')].filter(Boolean).join(' ');
+    const tag = r.판정 && r.판정 !== '변화없음' ? '[' + r.판정 + ']' : '';
+    return [r.사진번호 ? '#' + r.사진번호 : '', r.손상종류 || '', sz.join(' '), tag].filter(Boolean).join(' ');
   }
   // 다음 번호: 같은 과업·시설물의 숫자 번호 중 가장 큰 값 + 1 (현장 어플과 같은 규칙)
   function nextNo(records, job, fac) {

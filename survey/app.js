@@ -287,8 +287,11 @@
   $('outXlsx').onclick = () => {
     const rs = records.filter((r) => (r.과업 || '') === job && r.구조물명 === fac); if (!rs.length) return msg('이 시설물 손상 기록이 없습니다.');
     const g = T.tally(rs, { bySpan: true });
-    const list = [['번호', '도면번호', '부재', '경간', '손상종류', '균열폭(㎜)', '길이(m)', '면적(㎡)', '신규·기존', '전차 번호', '세부위치'], ...rs.sort((a, b) => Number(a.사진번호) - Number(b.사진번호)).map((r) => { const s = sheets.find((x) => x.id === r.도면); return [String(r.사진번호 || ''), s ? s.도면번호 : '', r.부재, r.경간, r.손상종류, T.num(r.균열폭_mm), T.num(r.길이_m), T.num(r.면적_m2), r.신규기존, r.전차사진번호 || '', r.세부위치]; })];
-    save(window.FieldLib.xlsx([{ name: '손상현황표', rows: T.sheetRows(g, true) }, { name: '시설물합계', rows: T.totalRows(g) }, { name: '손상목록', rows: list }]), `손상물량표_${fac}_${stamp()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const list = [['번호', '도면번호', '부재', '경간', '손상종류', '균열폭(㎜)', '길이(m)', '면적(㎡)', '신규·기존', '전차 번호', '판정', '세부위치'], ...rs.sort((a, b) => Number(a.사진번호) - Number(b.사진번호)).map((r) => { const s = sheets.find((x) => x.id === r.도면); return [String(r.사진번호 || ''), s ? s.도면번호 : '', r.부재, r.경간, r.손상종류, T.num(r.균열폭_mm), T.num(r.길이_m), T.num(r.면적_m2), r.신규기존, r.전차사진번호 || '', r.판정 || '', r.세부위치]; })];
+    let pv = []; try { pv = ((JSON.parse(localStorage.getItem('prev.v1') || '{}') || {})[job + '|' + fac] || {}).rows || []; } catch (e) { pv = []; }
+    const fixed = pv.filter((x) => x.상태 === '보수됨');
+    const extra = fixed.length ? [{ name: '전차보수완료', rows: [['전차 번호', '부재', '경간', '위치', '손상', '폭(㎜)', '길이(m)', '면적(㎡)', '비고']].concat(fixed.map((x) => [x.no, x.부재, x.경간, x.세부위치, x.손상종류, x.폭, x.길이, x.면적, '보수완료'])) }] : [];
+    save(window.FieldLib.xlsx([{ name: '손상현황표', rows: T.sheetRows(g, true) }, { name: '시설물합계', rows: T.totalRows(g) }, { name: '손상목록', rows: list }].concat(extra)), `손상물량표_${fac}_${stamp()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     msg('손상 물량표 엑셀을 만들었습니다.');
   };
 
