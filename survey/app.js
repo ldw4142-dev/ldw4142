@@ -62,7 +62,7 @@
     });
     if (!list.length) ol.append(el('li', 'muted', fac ? '이 시설물 도면이 없습니다. 위에서 올리세요.' : '시설물을 먼저 고르세요.'));
   }
-  async function pickSheet(id) {
+  async function pickSheet(id, keepView) {
     sheet = id ? sheets.find((s) => s.id === id) : null; img = null; sel = null; pts = []; closeForm();
     $('sheetEdit').hidden = !sheet;
     if (sheet) {
@@ -71,6 +71,7 @@
       $('hint').textContent = sheet.mpp ? '그리기 도구를 고르고 도면을 누르세요. 선·면은 여러 번 누른 뒤 「그리기 끝」(또는 두 번 누르기).' : '먼저 「축척 맞추기」로 길이를 아는 두 점을 누르면 길이·면적이 자동으로 계산됩니다.';
     } else $('hint').textContent = '왼쪽에서 도면을 고르거나 새로 올리세요.';
     scaleText(); drawSheets(); drawMarks(); paint();
+    if (dual && !keepView) { if (!vsheet || (sheet && vsheet.id === sheet.id) || !others().some((x) => x.id === vsheet.id)) await setView((others()[0] || {}).id); else drawViewSel(); }
   }
   const scaleText = () => { $('sScale').textContent = sheet ? (sheet.mpp ? `축척: 1px = ${(sheet.mpp * 1000).toFixed(2)}㎜ (${sheet.scaleNote || ''})` : '축척이 아직 없습니다') : ''; };
   const saveSheet = async () => { if (!sheet) return; sheet.도면번호 = $('sNo').value.trim(); sheet.제목 = $('sTitle').value.trim(); sheet.경간 = $('sSpan').value.trim(); await shPut(sheet); drawSheets(); };
@@ -133,8 +134,9 @@
   const marks = () => (sheet ? records.filter((r) => r.도면 === sheet.id && r.도형) : []);
   // 손상 하나 그리기(g: 그릴 곳, k: 도면 좌표 → 그릴 곳 배율, lw: 선 굵기, fs: 글자 크기)
   function drawMark(g, r, k, ox, oy, lw, fs, hi) {
-    const s = r.도형; const col = G.colorOf(r.손상종류); const P = s.pts.map((p) => [ox + p[0] * k, oy + p[1] * k]);
+    const s = r.도형; const col = r.상태 === '보수완료' ? G.FIXED : G.colorOf(r.손상종류); const P = s.pts.map((p) => [ox + p[0] * k, oy + p[1] * k]);
     g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw * (hi ? 1.8 : 1); g.lineJoin = g.lineCap = 'round';
+    if (r.상태 === '삭제') { g.globalAlpha = 0.3; g.setLineDash([lw * 3, lw * 3]); } else if (r.상태 === '보수완료') g.setLineDash([lw * 4, lw * 2]);
     if (s.t === 'pt') { g.beginPath(); g.arc(P[0][0], P[0][1], lw * 2.6, 0, Math.PI * 2); g.fill(); }
     else { g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (s.t === 'pg') { g.closePath(); g.globalAlpha = 0.22; g.fill(); g.globalAlpha = 1; } g.stroke(); }
     const a = G.anchor({ t: s.t, pts: P }); const t = G.label(r);
@@ -142,7 +144,7 @@
     const bx = a[0] + lw * 3, base = a[1] - lw * 2 - fs * 0.4; // 글자는 선 위쪽에 두어 손상선을 가리지 않게
     g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(bx, base - fs * 1.05, w + fs * 0.5, fs * 1.3);
     g.fillStyle = col; g.fillText(t, bx + fs * 0.25, base);
-    g.restore();
+    g.setLineDash([]); g.restore();
   }
   function paint() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
@@ -157,7 +159,49 @@
       P.forEach((p) => { ctx.fillStyle = '#111'; ctx.fillRect(p[0] - 3 * dpr(), p[1] - 3 * dpr(), 6 * dpr(), 6 * dpr()); });
     }
   }
-  window.addEventListener('resize', () => { const c = [cv.width, cv.height]; sizeCanvas(); V.ox += (cv.width - c[0]) / 2; V.oy += (cv.height - c[1]) / 2; paint(); });
+  window.addEventListener('resize', () => { const c = [cv.width, cv.height]; sizeCanvas(); V.ox += (cv.width - c[0]) / 2; V.oy += (cv.height - c[1]) / 2; paint(); if (dual) { fit2(); paint2(); } });
+
+  /* ---------- 듀얼 보기: 두 도면을 나란히(왼쪽 작업, 오른쪽 보기) ---------- */
+  let dual = false; let vsheet = null; let vimg = null; let V2 = { s: 1, ox: 0, oy: 0 };
+  const cv2 = $('cv2'); const ctx2 = cv2.getContext('2d');
+  const others = () => mySheets().filter((x) => !sheet || x.id !== sheet.id);
+  function fit2() { const r = $('cv2wrap').getBoundingClientRect(); cv2.width = Math.round(r.width * dpr()); cv2.height = Math.round(r.height * dpr()); if (!vimg) return; const s = Math.min(cv2.width / vimg.width, cv2.height / vimg.height) * 0.96; V2 = { s, ox: (cv2.width - vimg.width * s) / 2, oy: (cv2.height - vimg.height * s) / 2 }; }
+  function paint2() {
+    ctx2.setTransform(1, 0, 0, 1, 0, 0); ctx2.clearRect(0, 0, cv2.width, cv2.height); if (!vimg || !vsheet) return;
+    ctx2.drawImage(vimg, V2.ox, V2.oy, vimg.width * V2.s, vimg.height * V2.s);
+    records.filter((r) => r.도면 === vsheet.id && r.도형 && r.상태 !== '삭제').forEach((r) => drawMark(ctx2, r, V2.s, V2.ox, V2.oy, 2 * dpr(), 12 * dpr(), false));
+  }
+  function drawViewSel() {
+    const o = others(); const v = $('vSel'); v.textContent = '';
+    o.forEach((x) => { const n = records.filter((r) => r.도면 === x.id && r.상태 !== '삭제').length; v.append(new Option(`보기 · ${x.도면번호 || '-'} ${x.제목 || ''}${n ? ' (' + n + '건)' : ''}`, String(x.id))); });
+    if (!o.length) v.append(new Option('다른 도면이 없습니다', ''));
+    v.value = vsheet ? String(vsheet.id) : ''; $('vPrev').disabled = $('vNext').disabled = o.length < 2; $('vSwap').disabled = !vsheet;
+  }
+  async function setView(id) {
+    vsheet = id != null ? sheets.find((x) => x.id === id) || null : null; vimg = vsheet ? await createImageBitmap(vsheet.blob) : null;
+    fit2(); drawViewSel(); paint2();
+  }
+  async function setDual(on) {
+    dual = on; $('panes').classList.toggle('dual', on); $('vPane').hidden = !on; $('wTag').hidden = !on; $('dualBtn').textContent = on ? '듀얼 끄기' : '듀얼 보기'; $('dualBtn').classList.toggle('on', on);
+    fit(); paint();
+    if (on) { const o = others(); if (!o.length) msg('이 시설물 도면이 한 장뿐이라 보기 쪽이 비어 있습니다.'); await setView(vsheet && o.some((x) => x.id === vsheet.id) ? vsheet.id : (o[0] || {}).id); }
+  }
+  $('dualBtn').onclick = () => setDual(!dual);
+  const stepView = (d) => { const o = others(); if (!o.length) return; let i = o.findIndex((x) => vsheet && x.id === vsheet.id); i = ((i < 0 ? 0 : i + d) + o.length) % o.length; setView(o[i].id); };
+  $('vPrev').onclick = () => stepView(-1); $('vNext').onclick = () => stepView(1);
+  $('vSel').onchange = () => { const v = $('vSel').value; setView(v ? Number(v) : null); };
+  $('vFit').onclick = () => { fit2(); paint2(); };
+  async function swapRoles() {
+    if (!$('f').hidden) return msg('손상 입력 창이 열려 있을 때는 역할을 바꿀 수 없습니다. 저장하거나 취소한 뒤 바꾸세요.');
+    if (!vsheet) return; const old = sheet ? sheet.id : null; const nv = vsheet.id;
+    await pickSheet(nv, true); await setView(old); msg('작업 도면과 보기 도면을 바꿨습니다.');
+  }
+  $('vSwap').onclick = swapRoles;
+  let drag2 = null;
+  cv2.addEventListener('pointerdown', (e) => { cv2.setPointerCapture(e.pointerId); drag2 = { x: e.clientX, y: e.clientY, ox: V2.ox, oy: V2.oy, moved: false }; });
+  cv2.addEventListener('pointermove', (e) => { if (!drag2) return; const dx = (e.clientX - drag2.x) * dpr(), dy = (e.clientY - drag2.y) * dpr(); if (Math.abs(dx) + Math.abs(dy) > 6 * dpr()) drag2.moved = true; if (drag2.moved) { V2.ox = drag2.ox + dx; V2.oy = drag2.oy + dy; paint2(); } });
+  cv2.addEventListener('pointerup', () => { const d = drag2; drag2 = null; if (d && !d.moved) swapRoles(); });
+  cv2.addEventListener('wheel', (e) => { e.preventDefault(); if (!vimg) return; const r = cv2.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; const cx = (e.clientX - r.left) * dpr(), cy = (e.clientY - r.top) * dpr(); V2.ox = cx - (cx - V2.ox) * f; V2.oy = cy - (cy - V2.oy) * f; V2.s *= f; paint2(); }, { passive: false });
 
   /* ---------- 도구 ---------- */
   let tool = 'pan'; let pts = []; let sel = null;
@@ -165,7 +209,7 @@
   function setTool(t) {
     tool = t; pts = []; document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
     $('finish').hidden = $('undoPt').hidden = !(t === 'ln' || t === 'pg');
-    if (sheet) $('hint').textContent = { pan: '끌어서 옮기고, 휠·＋－로 확대합니다. 손상을 누르면 고칠 수 있습니다.', pt: '손상 자리를 한 번 누르세요.', ln: '균열을 따라 여러 번 누르고 「그리기 끝」.', pg: '손상 둘레를 따라 누르고 「그리기 끝」.', scale: '길이를 아는 두 점(예: 경간 양 끝)을 누르세요.' }[t];
+    if (sheet) $('hint').textContent = { pan: '끌어서 옮기고, 휠·＋－로 확대합니다. 손상을 누르면 고칠 수 있습니다.', pt: '손상 자리를 한 번 누르세요.', ln: '균열을 따라 여러 번 누르고 「그리기 끝」.', pg: '손상 둘레를 따라 누르고 「그리기 끝」.', scale: '길이를 아는 두 점(예: 경간 양 끝)을 누르세요.', fix: '보수가 끝난 손상을 누르면 보수완료(보라 점선)로 바뀝니다. 다시 누르면 되돌립니다.', del: '잘못 그린 손상을 누르면 삭제 표시가 됩니다(대장·물량표에는 「삭제」로 남음). 다시 누르면 되살립니다.' }[t];
     paint();
   }
   $('undoPt').onclick = () => { pts.pop(); paint(); };
@@ -188,6 +232,7 @@
     if (d.moved && tool === 'pan') return;
     const p = toImg(e); if (p[0] < 0 || p[1] < 0 || p[0] > img.width || p[1] > img.height) return;
     if (tool === 'pan') { pickAt(p); return; }
+    if (tool === 'fix' || tool === 'del') { toggleState(p, tool === 'fix' ? '보수완료' : '삭제'); return; }
     if (tool === 'pt') { openForm(null, { t: 'pt', pts: [p.map((v) => Math.round(v * 10) / 10)] }); return; }
     pts.push(p);
     if (tool === 'scale' && pts.length === 2) {
@@ -201,7 +246,7 @@
   const zoom = (f, cx, cy) => { if (!img) return; cx = cx === undefined ? cv.width / 2 : cx; cy = cy === undefined ? cv.height / 2 : cy; V.ox = cx - (cx - V.ox) * f; V.oy = cy - (cy - V.oy) * f; V.s *= f; paint(); };
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) * dpr(), (e.clientY - r.top) * dpr()); }, { passive: false });
   $('zin').onclick = () => zoom(1.25); $('zout').onclick = () => zoom(0.8); $('zfit').onclick = () => { fit(); paint(); };
-  function pickAt(p) {
+  function hitAt(p) {
     const tol = 10 / V.s; let best = null, bd = Infinity;
     for (const r of marks()) {
       const P = r.도형.pts; let d;
@@ -209,7 +254,13 @@
       else { d = Infinity; const segs = r.도형.t === 'pg' ? P.concat([P[0]]) : P; for (let i = 1; i < segs.length; i++) d = Math.min(d, segDist(p, segs[i - 1], segs[i])); if (r.도형.t === 'pg' && inside(p, P)) d = Math.min(d, tol * 0.5); }
       if (d < bd) { bd = d; best = r; }
     }
-    if (best && bd <= tol) openForm(best, best.도형); else { sel = null; closeForm(); paint(); }
+    return best && bd <= tol ? best : null;
+  }
+  function pickAt(p) { const best = hitAt(p); if (best) openForm(best, best.도형); else { sel = null; closeForm(); paint(); } }
+  async function toggleState(p, st) {
+    const r = hitAt(p); if (!r) return msg('손상 표시를 정확히 눌러 주세요.');
+    r.상태 = r.상태 === st ? '' : st; if (r.exportedAt) r.exportedAt = null; await recPut(r); records = await recAll(); drawMarks(); paint();
+    msg(r.상태 ? `#${r.사진번호} ${r.손상종류}: ${st} 표시. 금회 물량에서는 빠지고 손상목록 비고에 「${st}」로 남습니다.` : `#${r.사진번호} ${r.손상종류}: ${st} 표시를 풀었습니다.`);
   }
   const segDist = (p, a, b) => { const l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2; let t = l ? ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l : 0; t = Math.max(0, Math.min(1, t)); return G.dist(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); };
   const inside = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < ((P[j][0] - P[i][0]) * (p[1] - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
@@ -256,9 +307,10 @@
   function drawMarks() {
     const ol = $('markList'); ol.textContent = ''; const ms = marks().sort((a, b) => Number(a.사진번호) - Number(b.사진번호));
     $('markCount').textContent = ms.length ? ms.length + '건' : '';
-    ms.forEach((r) => { const li = el('li'); const b = el('button'); b.type = 'button'; const i = el('i'); i.style.background = G.colorOf(r.손상종류); b.append(i, document.createTextNode(`${G.label(r)} · ${r.부재 || ''}`)); b.onclick = () => openForm(r, r.도형); li.append(b); ol.append(li); });
+    ms.forEach((r) => { const li = el('li'); const b = el('button'); b.type = 'button'; const i = el('i'); i.style.background = r.상태 === '보수완료' ? G.FIXED : G.colorOf(r.손상종류); if (r.상태 === '삭제') b.style.opacity = '.55'; b.append(i, document.createTextNode(`${G.label(r)} · ${r.부재 || ''}`)); b.onclick = () => openForm(r, r.도형); li.append(b); ol.append(li); });
     if (!ms.length) ol.append(el('li', 'muted', '아직 없습니다.'));
-    const lg = $('legend'); lg.textContent = ''; G.LEGEND.forEach(([n, c]) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(n)); lg.append(s); });
+    if (dual) { drawViewSel(); paint2(); }
+    const lg = $('legend'); lg.textContent = ''; G.LEGEND.concat([['보수완료', G.FIXED]]).forEach(([n, c]) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(n)); lg.append(s); });
   }
 
   /* ---------- 내보내기: 외관조사망도 PDF, 물량표 엑셀 ---------- */
@@ -266,7 +318,7 @@
     const bmp = await createImageBitmap(s.blob); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
     const lw = Math.max(2, c.width / 900), fs = Math.max(12, c.width / 110);
-    const ms = records.filter((r) => r.도면 === s.id && r.도형); ms.forEach((r) => drawMark(g, r, 1, 0, 0, lw, fs, false));
+    const ms = records.filter((r) => r.도면 === s.id && r.도형 && r.상태 !== '삭제'); ms.forEach((r) => drawMark(g, r, 1, 0, 0, lw, fs, false));
     // 표제란과 범례(오른쪽 아래)
     const used = [...new Set(ms.map((r) => r.손상종류))]; const rows = [`${s.구조물명} · 도면 ${s.도면번호 || '-'} ${s.제목 || ''}`, `${(jobObj() && jobObj().name) || ''} · 손상 ${ms.length}건 · ${new Date().toISOString().slice(0, 10)}`];
     g.font = `600 ${fs}px "Noto Sans KR","Malgun Gothic",sans-serif`;
@@ -287,7 +339,7 @@
   $('outXlsx').onclick = () => {
     const rs = records.filter((r) => (r.과업 || '') === job && r.구조물명 === fac); if (!rs.length) return msg('이 시설물 손상 기록이 없습니다.');
     const g = T.tally(rs, { bySpan: true });
-    const list = [['번호', '도면번호', '부재', '경간', '손상종류', '균열폭(㎜)', '길이(m)', '면적(㎡)', '신규·기존', '전차 번호', '판정', '세부위치'], ...rs.sort((a, b) => Number(a.사진번호) - Number(b.사진번호)).map((r) => { const s = sheets.find((x) => x.id === r.도면); return [String(r.사진번호 || ''), s ? s.도면번호 : '', r.부재, r.경간, r.손상종류, T.num(r.균열폭_mm), T.num(r.길이_m), T.num(r.면적_m2), r.신규기존, r.전차사진번호 || '', r.판정 || '', r.세부위치]; })];
+    const list = [['번호', '도면번호', '부재', '경간', '손상종류', '균열폭(㎜)', '길이(m)', '면적(㎡)', '신규·기존', '전차 번호', '판정', '세부위치', '비고'], ...rs.sort((a, b) => Number(a.사진번호) - Number(b.사진번호)).map((r) => { const s = sheets.find((x) => x.id === r.도면); return [String(r.사진번호 || ''), s ? s.도면번호 : '', r.부재, r.경간, r.손상종류, T.num(r.균열폭_mm), T.num(r.길이_m), T.num(r.면적_m2), r.신규기존, r.전차사진번호 || '', r.판정 || '', r.세부위치, r.상태 || '']; })];
     let pv = []; try { pv = ((JSON.parse(localStorage.getItem('prev.v1') || '{}') || {})[job + '|' + fac] || {}).rows || []; } catch (e) { pv = []; }
     const fixed = pv.filter((x) => x.상태 === '보수됨');
     const extra = fixed.length ? [{ name: '전차보수완료', rows: [['전차 번호', '부재', '경간', '위치', '손상', '폭(㎜)', '길이(m)', '면적(㎡)', '비고']].concat(fixed.map((x) => [x.no, x.부재, x.경간, x.세부위치, x.손상종류, x.폭, x.길이, x.면적, '보수완료'])) }] : [];

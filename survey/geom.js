@@ -32,7 +32,8 @@
     if (r.길이_m !== '' && r.길이_m != null) sz.push('L=' + r.길이_m);
     if (r.면적_m2 !== '' && r.면적_m2 != null) sz.push('A=' + r.면적_m2);
     const tag = r.판정 && r.판정 !== '변화없음' ? '[' + r.판정 + ']' : '';
-    return [r.사진번호 ? '#' + r.사진번호 : '', r.손상종류 || '', sz.join(' '), tag].filter(Boolean).join(' ');
+    const st = r.상태 === '보수완료' ? '(보수완료)' : r.상태 === '삭제' ? '(삭제)' : '';
+    return [r.사진번호 ? '#' + r.사진번호 : '', r.손상종류 || '', sz.join(' '), tag, st].filter(Boolean).join(' ');
   }
   // 다음 번호: 같은 과업·시설물의 숫자 번호 중 가장 큰 값 + 1 (현장 어플과 같은 규칙)
   function nextNo(records, job, fac) {
@@ -43,7 +44,8 @@
   const byNo = (a, b) => String(a.도면번호 || '').localeCompare(String(b.도면번호 || ''), 'ko', { numeric: true }) || (a.id - b.id);
   // 도형 가운데(글자 놓을 자리)
   const anchor = (s) => { const p = s.pts; if (s.t === 'pt' || p.length === 1) return p[0]; if (s.t === 'ln') return p[Math.floor((p.length - 1) / 2)]; const c = p.reduce((a, q) => [a[0] + q[0], a[1] + q[1]], [0, 0]); return [c[0] / p.length, c[1] / p.length]; };
-  const api = { dist, polyLen, polyArea, scaleOf, measure, LEGEND, colorOf, shapeOf, label, nextNo, byNo, anchor };
+  const FIXED = '#c026d3'; // 보수완료 표시색(보라)
+  const api = { FIXED, dist, polyLen, polyArea, scaleOf, measure, LEGEND, colorOf, shapeOf, label, nextNo, byNo, anchor };
   root.SurveyGeom = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

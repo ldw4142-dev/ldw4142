@@ -10,6 +10,7 @@
     opts = opts || {};
     const map = new Map();
     for (const r of records) {
+      if (r.상태 === '삭제' || r.상태 === '보수완료') continue; // 지운 표시·보수 끝난 손상은 금회 물량에서 뺀다(손상목록에는 비고로 남김)
       const key = [r.구조물명 || '', r.부재 || '(부재 없음)', opts.bySpan ? (r.경간 || '-') : '', r.손상종류 || '(종류 없음)'].join('\u0001');
       let g = map.get(key);
       if (!g) { g = { 구조물명: r.구조물명 || '', 부재: r.부재 || '(부재 없음)', 경간: opts.bySpan ? (r.경간 || '-') : '', 손상종류: r.손상종류 || '(종류 없음)', 개소: 0, 신규: 0, 기존: 0, 길이: 0, 면적: 0, 최대폭: null, 환산면적: null, 사진번호: [] }; map.set(key, g); }

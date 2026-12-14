@@ -35,6 +35,7 @@
     return { 판정: '변화없음', why: down ? why.join(', ') + ' (측정 차이인지 확인)' : '' };
   }
   function match(prev, cur, th) {
+    cur = (cur || []).filter((r) => r.상태 !== '삭제'); // 도면에서 삭제 표시한 손상은 비교하지 않는다
     const P = prev.map((p, i) => ({ p, i, used: false })).filter((x) => x.p.상태 !== '삭제');
     const out = [];
     const byNo = new Map(); P.forEach((x) => byNo.set(pno(x.p.no), x));

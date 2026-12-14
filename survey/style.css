@@ -35,3 +35,10 @@ input{min-height:38px;border:1px solid var(--line);border-radius:6px;padding:0 8
 .two>label{min-width:0}.two input,#f input,#sheetEdit input{width:100%;min-width:0;box-sizing:border-box}
 .sheets li button{min-width:0;overflow:hidden}.sheets li button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheets ol{overflow-x:hidden}
+
+.panes{display:grid;gap:8px}.panes.dual{grid-template-columns:1fr 1fr}
+.panes.dual .pane:first-child .cv{border:2px solid var(--pri)}
+.pane{min-width:0}.ptag{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--pri)}
+.vbar{display:flex;gap:4px;align-items:center;margin-bottom:4px;flex-wrap:wrap}.vbar select{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:inherit}
+.vpane .cv{cursor:pointer}.small{font-size:12px;margin:4px 0 0}
+@media(max-width:800px){.panes.dual{grid-template-columns:1fr}.panes.dual .cv{height:45vh}}

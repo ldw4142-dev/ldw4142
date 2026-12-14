@@ -8,7 +8,7 @@
   }
   function pages(recs, per, opts) {
     opts = opts || {};
-    const list = recs.filter((r) => r.photo && (!opts.newOnly || /신규/.test(r.신규기존 || ''))).slice().sort((a, b) => numOf(a.사진번호) - numOf(b.사진번호) || String(a.사진번호).localeCompare(String(b.사진번호)));
+    const list = recs.filter((r) => r.photo && r.상태 !== '삭제' && (!opts.newOnly || /신규/.test(r.신규기존 || ''))).slice().sort((a, b) => numOf(a.사진번호) - numOf(b.사진번호) || String(a.사진번호).localeCompare(String(b.사진번호)));
     const out = []; for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
     return out;
   }

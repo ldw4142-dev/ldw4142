@@ -10,6 +10,7 @@
 .c3 table{border-collapse:collapse;width:100%;font-size:13px}.c3 th,.c3 td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:middle}.c3 th{background:var(--bg)}
 .c3 td input{width:100%;border:0;background:transparent;font:inherit}.c3 .hint{color:#555;font-size:12px}.c3 .res{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.c3 .res b{font-size:22px}
 .c3 tr.g-주요 td:first-child{border-left:4px solid #b4462f}.c3 tr.g-일반 td:first-child{border-left:4px solid #c98a1a}.c3 tr.g-부대 td:first-child{border-left:4px solid #6a7f99}
+.prog{display:flex;gap:14px;align-items:center;margin-bottom:8px;font-weight:600}.prog .chk{font-weight:500}td.fx{text-align:center}tr.done-hide{display:none}.res .ctb{font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body class="home">
@@ -30,7 +31,7 @@
  <p id="msg" class="muted" aria-live="polite"></p>
  <div class="src"><span class="bt bt-chk">확인 필요</span> 「제3종시설물 정기안전점검 매뉴얼」(2026.4.) 2.2.3 종합점수, 표 2-2 등급, 표 2-3·2-4 가중치, 표 2-5·2-6 점수, 표 3-2~3-4 체크리스트, 4.1 거더·바닥판 균열 기준. 드라이브의 정리본으로 만들었고 원문 쪽수 대조 전입니다.</div>
 </section>
-<section class="card"><table id="tbl"></table></section>
+<section class="card"><div class="prog"><span id="prog"></span><label class="chk"><input type="checkbox" id="onlyBlank"> 미완료만 보기</label></div><table id="tbl"></table><p class="small muted">점검 의견과 보수 필요 표시는 보고서 5장(점검자 의견)과 결론 초안에 들어갑니다.</p></section>
 <section class="card">
  <h2>결과</h2>
  <div class="res" id="res"></div>
