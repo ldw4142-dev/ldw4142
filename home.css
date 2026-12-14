@@ -139,3 +139,17 @@ label.btn.sec{border-color:var(--line);color:var(--ink)}
 .tile.slim{flex-direction:row;justify-content:space-between;align-items:center;padding:10px 14px}.tile.slim small{color:var(--mut);font:500 12.5px "IBM Plex Mono",monospace}
 .ncount{margin-left:auto;font:500 12px "IBM Plex Mono",monospace;color:var(--mut)}
 
+/* 33개 화면 순서표 */
+.lead{margin:0;font-size:14px;color:var(--mut)}
+.area{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;scroll-margin-top:12px}
+.ah{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}.ah h3{margin:0;font-size:16px}.ah small{color:var(--mut);font-size:12.5px}
+.ano{width:26px;height:26px;border-radius:6px;background:var(--pri);color:#fff;display:inline-grid;place-items:center;font:600 13px "IBM Plex Mono",monospace;align-self:center}
+.scr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:6px}
+@media(min-width:900px){.scr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.srow2{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;text-decoration:none}
+a.srow2:hover{border-color:var(--pri)}a.srow2:active{background:#eef3fa}
+.scr li.soon .srow2{background:transparent;border-style:dashed;color:#6b7585}
+.sno{width:28px;flex:none;font:600 14px "IBM Plex Mono",monospace;color:var(--pri);text-align:right}
+.scr li.soon .sno{color:#8a95a3}
+.sbody{flex:1;min-width:0;display:flex;flex-direction:column}.sbody b{font-size:14.5px}.swhat{font-size:13px;color:var(--mut)}.sbody small{font-size:11.5px;color:#6b7585}
+.chip.st-soon{border-style:dashed;color:#6b7585}

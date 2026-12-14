@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>손상 현황표 · 외관조사 집계 · 안전진단 작업대</title>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<div class="shell">
+<nav id="nav" class="nav" aria-label="메뉴"></nav>
+<div class="content">
+<header><a class="back" href="../">← 홈</a><h1>손상 현황표 · 외관조사 집계</h1></header>
+<main>
+<section class="card">
+ <h2><span class="sno">21·28</span> 손상 현황표 · 외관조사 집계</h2>
+ <p class="lead">현장 어플(3번)에 기록한 손상을 시설물·부재·손상종류별로 묶어 개소, 길이, 면적, 최대 균열폭을 합칩니다. 현장에서 기록을 더하면 이 표도 다시 열 때 바로 바뀝니다.</p>
+ <div class="ctl">
+  <label>과업 <select id="job"></select></label>
+  <label>시설물 <select id="fac"></select></label>
+  <label class="ck"><input type="checkbox" id="bySpan"> 경간별로 나누기</label>
+  <button type="button" id="xlsx" class="pri">엑셀로 받기</button>
+ </div>
+ <p id="info" class="muted"></p>
+</section>
+<section class="card"><h2>시설물 합계</h2><div class="tw"><table id="tot"></table></div></section>
+<section class="card"><h2>손상 현황표</h2><div class="tw"><table id="tbl"></table></div>
+ <p class="muted">근거: 같은 부재·손상종류를 합치는 방식은 실무(근거 없음). 표준서식 열 순서는 세부지침 부록 3 p.145 확인 필요. 균열 환산면적(길이×0.25m)은 교량편 바닥판 기준표 주석으로 쪽수 확인 필요라 참고 열로만 둡니다. 면적이 직접 적힌 균열은 환산하지 않습니다.</p>
+</section>
+<p class="muted">기록은 이 기기의 현장 어플 저장소에서 읽습니다. 다른 기기(태블릿)에서 기록했다면 그 기기에서 열거나, 현장 어플에서 내보낸 zip을 PC로 옮기세요.</p>
+</main>
+</div>
+</div>
+<script src="../jobs.js"></script>
+<script src="../shared.js"></script>
+<script src="../lib/zip.js"></script>
+<script src="../lib/xlsx.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

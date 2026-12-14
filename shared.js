@@ -84,7 +84,10 @@ window.WB = (function () {
     const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
-    const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무'));
+    const g0 = el('div', 'ngrp'); g0.append(el('div', 'ngl', '일의 순서'));
+    [['1', '현장 점검 (폰)'], ['2', '현장 사진첩'], ['3', '도면 조사 간편'], ['4', '도면 조사 상세'], ['5', '사무실 정리·보고서']].forEach(([n, t]) => g0.append(a((base || './') + '#a' + n, n + '. ' + t, null, false)));
+    nav.append(g0);
+    const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무별 기준'));
     // 업무마다 진행 중 과업 수(과업 기록이 있는 화면에서만)
     let db = null; try { if (window.JOBS) db = window.JOBS.load(); } catch (e) { db = null; }
     (cfg.tasks || []).forEach((t) => {
@@ -93,7 +96,7 @@ window.WB = (function () {
       g1.append(x);
     });
     nav.append(g1);
-    const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '공통 도구'));
+    const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '우리 도구'));
     (cfg.tools || []).forEach((t) => g2.append(a(base + t.href, t.title, t.icon, false)));
     nav.append(g2);
     nav.append(a(base + 'updates/', '업데이트 기록', null, cur === 'updates'));

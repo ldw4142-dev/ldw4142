@@ -1,0 +1,15 @@
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center}
+.card .sno{width:auto;font:600 13px "IBM Plex Mono",monospace;color:#fff;background:var(--pri);border-radius:6px;padding:1px 8px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0 4px}
+.ctl label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:6px;min-height:44px;color:var(--ink)}
+.ctl select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px;font:inherit;min-width:160px}
+.ctl .pri{min-height:44px;border-radius:6px;padding:0 18px;font-weight:700;border:1px solid var(--pri);background:var(--pri);color:#fff}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:var(--bg);font-weight:600;font-size:12.5px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.ph{white-space:normal;color:var(--mut);font-size:12px;min-width:120px}
+.back{color:var(--pri);text-decoration:none;font-size:14px}

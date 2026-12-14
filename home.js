@@ -8,9 +8,38 @@
   const grid = document.getElementById('grid');
   const section = (title, more) => { const s = el('section', 'grp wide'); const h = el('div', 'gh'); h.append(el('h2', '', title)); if (more) { const a = el('a', 'more', more[0]); a.href = more[1]; h.append(a); } s.append(h); return s; };
 
-  // 1) 진행 중 과업: 마감 가까운 순, 공정 진행률과 다음 할 일
-  const db = J.load();
-  const s0 = section('진행 중 과업', ['전체 보기 · 백업', 'job/']);
+  // 1) 33개 화면 순서표: 다섯 영역(참고 사이트 매뉴얼과 같은 순서·구성, 이름·디자인은 우리 것)
+  let A = { areas: [] };
+  try { A = await (await fetch('areas.json', { cache: 'no-cache' })).json(); } catch (e) { /* 없으면 빈 순서표 */ }
+  const db = J.load(); const act = db.jobs.find((x) => x.id === db.active);
+  const all = A.areas.reduce((n, a) => n + a.screens.length, 0);
+  const ready = A.areas.reduce((n, a) => n + a.screens.filter((s) => s.status !== 'soon').length, 0);
+  const s0 = section('일의 순서 · 33개 화면');
+  s0.append(el('p', 'lead', `다섯 영역, ${all}개 화면을 일하는 순서대로 놓았습니다. 지금 쓸 수 있는 화면 ${ready}개, 준비 중 ${all - ready}개. 준비 중인 번호는 만드는 대로 열립니다.`));
+  A.areas.forEach((a) => {
+    const box = el('section', 'area'); box.id = 'a' + a.no;
+    const h = el('div', 'ah'); h.append(el('span', 'ano', String(a.no)), el('h3', '', a.title), el('small', '', a.desc)); box.append(h);
+    const ol = el('ol', 'scr');
+    a.screens.forEach((s) => {
+      const on = s.status !== 'soon' && s.href;
+      const li = el('li', on ? '' : 'soon');
+      const row = el(on ? 'a' : 'div', 'srow2');
+      if (on) row.href = s.href + (s.job && act ? (s.href.indexOf('?') >= 0 ? '&' : '?') + 'job=' + encodeURIComponent(act.id) : '');
+      row.append(el('span', 'sno', String(s.no)));
+      const body = el('span', 'sbody');
+      body.append(el('b', '', s.title), el('span', 'swhat', s.what));
+      const meta = [s.via, s.basis].filter(Boolean).join(' · ');
+      if (meta) body.append(el('small', '', meta));
+      row.append(body, chip(s.status));
+      li.append(row); ol.append(li);
+    });
+    box.append(ol); s0.append(box);
+  });
+  if (A.note) s0.append(el('p', 'muted', A.note));
+  grid.append(s0);
+
+  // 2) 진행 중 과업
+  const s1 = section('진행 중 과업', ['전체 보기 · 백업', 'job/']);
   const jrow = el('div', 'jobrow');
   const list = J.sorted(db, cfg.stages).filter((j) => J.progress(j, cfg.stages).pct < 100).slice(0, 6);
   list.forEach((j) => {
@@ -24,28 +53,26 @@
     jrow.append(c);
   });
   const add = el('a', 'tile empty'); add.href = 'job/?new=1'; add.textContent = list.length ? '+ 새 과업' : '+ 첫 과업 등록 (발주처 · 시설물 · 납품기한)'; jrow.append(add);
-  s0.append(jrow); grid.append(s0);
+  s1.append(jrow); grid.append(s1);
 
-  // 2) 업무 3개(기준 안내)
-  const s1 = section('업무별 기준 · 프로그램');
-  const row = el('div', 'taskrow');
+  // 3) 우리 도구(33개 밖): 도로차단·드론·GPS 등과 업무별 기준
+  const s2 = section('우리 도구 · 업무별 기준');
+  const trow = el('div', 'taskrow');
+  (cfg.tools || []).filter((t) => t.href !== 'expansion/' && t.href !== 'report/').forEach((t) => {
+    const c = el('a', 'tile'); c.href = t.href;
+    const top = el('div', 'ttop'); const ib = el('span', 'ibox'); ib.append(icon(t.icon, 24)); top.append(ib, el('h3', '', t.title)); c.append(top);
+    c.append(el('p', '', t.desc));
+    const m = el('div', 'meta'); m.append(el('span', 'chip', t.phase), chip(t.status)); c.append(m);
+    trow.append(c);
+  });
+  [['nde/', '비파괴 수량·야장', '시설물별 비파괴 시험 수량 산출과 야장'], ['log/', '비파괴 데이터 정리', '시험 기록 정리'], ['scope/', '과업·수량 확인', '과업 범위와 수량 확인']].forEach(([href, t, d]) => {
+    const c = el('a', 'tile'); c.href = href; const top = el('div', 'ttop'); const ib = el('span', 'ibox'); ib.append(icon('nde', 24)); top.append(ib, el('h3', '', t)); c.append(top, el('p', '', d)); trow.append(c);
+  });
   (cfg.tasks || []).forEach((t) => {
     const c = el('a', 'tile task'); c.href = 'task/?id=' + t.id;
     const top = el('div', 'ttop'); top.append(el('span', 'tno', t.no), el('h3', '', t.title)); c.append(top);
     c.append(el('p', '', t.defn));
     const m = el('div', 'meta'); m.append(el('span', 'chip soft', '주기 ' + t.cycle)); c.append(m);
-    row.append(c);
-  });
-  s1.append(row); grid.append(s1);
-
-  // 3) 공통 도구
-  const s2 = section('공통 도구');
-  const trow = el('div', 'taskrow');
-  (cfg.tools || []).forEach((t) => {
-    const c = el('a', 'tile'); c.href = t.href;
-    const top = el('div', 'ttop'); const ib = el('span', 'ibox'); ib.append(icon(t.icon, 24)); top.append(ib, el('h3', '', t.title)); c.append(top);
-    c.append(el('p', '', t.desc));
-    const m = el('div', 'meta'); m.append(el('span', 'chip', t.phase), chip(t.status)); c.append(m);
     trow.append(c);
   });
   s2.append(trow); grid.append(s2);
