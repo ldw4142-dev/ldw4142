@@ -30,7 +30,7 @@
   const gr = pk(cd).map((x) => x.last && x.last.condGrade).filter(Boolean);
   const FL = [
     ['1', '개요·이력', 'overview/', '시설물 카드와 FMS 대장·실적', !actf ? '과업 먼저' : nOv ? `시설물 ${nOv}곳 입력` : '대장 올리기 전'],
-    ['2', '외관조사', 'survey/', '현장 어플·도면에 손상 표시 → 망도·물량표', nRec === null ? '' : nRec ? `손상 ${nRec}건` : '기록 없음', [['현장 어플', 'field/'], ['도면 조사', 'survey/'], ['집계·보수물량', 'tally/']]],
+    ['2', '외관조사', 'survey/', '현장 어플·도면에 손상 표시 → 망도·물량표', nRec === null ? '' : nRec ? `손상 ${nRec}건` : '기록 없음', [['현장 어플', 'field/'], ['도면 조사', 'survey/'], ['전차 비교', 'prev/'], ['집계·보수물량', 'tally/']]],
     ['3', '내구성조사', 'durability/', '반발경도·탄산화·염화물', nDu ? `측점 ${nDu}개` : '기록 없음', [['이동량', 'expansion/']]],
     ['4', '상태평가', 'condition/', '손상 자동 배정 → a~e → A~E', gr.length ? `${gr.join('·')} 등급` : '계산 전'],
     ['5', '보고서', 'hwp/', '장별 한글(hwpx)·부록 엑셀', gr.length && nRec ? '만들 수 있음' : '앞 단계 자료 필요', [['목차·원본 자료', 'report/']]],

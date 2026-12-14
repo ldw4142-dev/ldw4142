@@ -85,7 +85,7 @@ window.WB = (function () {
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
     const g0 = el('div', 'ngrp'); g0.append(el('div', 'ngl', '작업 흐름'));
-    [['1', '개요·이력', 'overview/', 'overview'], ['2', '외관조사', 'survey/', 'survey'], ['2', '집계·보수물량', 'tally/', 'tally'], ['3', '내구성조사', 'durability/', 'durability'], ['4', '상태평가', 'condition/', 'condition'], ['5', '보고서', 'hwp/', 'hwp'], ['6', '현장 연동', 'field/', 'field']]
+    [['1', '개요·이력', 'overview/', 'overview'], ['2', '외관조사', 'survey/', 'survey'], ['2', '전차 손상 비교', 'prev/', 'prev'], ['2', '집계·보수물량', 'tally/', 'tally'], ['3', '내구성조사', 'durability/', 'durability'], ['4', '상태평가', 'condition/', 'condition'], ['5', '보고서', 'hwp/', 'hwp'], ['6', '현장 연동', 'field/', 'field']]
       .forEach(([n, t, h, id]) => g0.append(a(base + h, n + '. ' + t, null, cur === id)));
     g0.append(a((base || './') + '#a1', '33개 화면 전체', null, false));
     nav.append(g0);
