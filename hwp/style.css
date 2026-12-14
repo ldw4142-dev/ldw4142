@@ -1,0 +1,10 @@
+.hw .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:12px 0}
+.hw .sc{display:flex;flex-direction:column;gap:6px}
+.hw .sc h3{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.hw .sc .no{font:600 13px "IBM Plex Mono",monospace;color:#fff;background:var(--pri);border-radius:6px;padding:1px 7px}
+.hw .st{font-size:13px;font-weight:600}.hw .st.ok{color:#2e7d32}.hw .st.no{color:#b26a00}
+.hw .sc .src{font-size:12px;color:var(--mut)}
+.hw .sc .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.hw .sc ul{margin:0;padding-left:18px;font-size:13px;color:var(--mut)}
+.hw .warn{color:#8a4b00;background:#fff6e5;border:1px solid #f0d29a;border-radius:8px;padding:8px 10px}
+.hw .pv{font-size:12px;border-collapse:collapse;width:100%}.hw .pv td,.hw .pv th{border:1px solid var(--line);padding:2px 4px}

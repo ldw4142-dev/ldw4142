@@ -233,6 +233,12 @@
     if (!sg) tot.append(el('p', 'muted', '안전성평가를 하지 않는 정기·정밀점검은 상태평가 등급이 곧 안전등급입니다.'));
     tot.append(tag('doc', C.SRC.safety.t), tag('chk', C.SRC.total.t));
     LAST = { condScore, condGrade, sg, total: C.overall(condGrade, sg) || condGrade, cb };
+    // 보고서 만들기(32)가 읽도록 결과를 같이 둠
+    s.last = { at: new Date().toISOString(), typeName: C.TYPES[s.type].name, cols: C.COLS.map((c) => LBL(c.k)),
+      rows: s.rows.map((row) => [row.label].concat(C.COLS.map((c) => { const v = cellVal(row, c.k); return (v.v || '') + (v.man ? '*' : ''); }))),
+      avg: C.COLS.map((c) => EV.avg[c.k] ?? ''), score: EV.score, grade: EV.grade, weighted: EV.weighted ?? null,
+      governed: EV.governed ? `${LBL(EV.governed.col)} 최저 ${EV.governed.grade}` : '', condScore, condGrade, sg: sg || '', total: C.overall(condGrade, sg) || condGrade };
+    saveSt();
   }
   let LAST = {};
   function run() {
