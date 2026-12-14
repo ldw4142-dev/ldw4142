@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>상태평가 · 안전진단 작업대</title>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../durability/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<div class="shell">
+<nav id="nav" class="nav" aria-label="메뉴"></nav>
+<div class="content">
+<header><a class="back" href="../">← 홈</a><h1>상태평가</h1></header>
+<main class="du cd">
+<section class="card">
+ <h2><span class="sno">31</span> 상태평가 (1·2종 교량, 결함도 방식)</h2>
+ <p class="lead">현장 어플과 도면 조사에서 기록한 손상, 내구성 시험 등급을 그대로 받아 경간·부재별 a~e를 정하고, 가중치로 결함도 점수와 A~E 등급을 냅니다. 손때는 일은 손상이 맞는 칸에 들어갔는지 확인하는 것뿐입니다.</p>
+ <div class="ctl">
+  <label>과업 <select id="job"></select></label>
+  <label>시설물 <select id="fac"></select></label>
+  <label>구조형식(가중치) <select id="type"></select></label>
+  <button type="button" id="xlsx" class="pri">통합산정 엑셀</button>
+ </div>
+ <div id="typeSrc"></div>
+ <fieldset class="facv"><legend>부재 재질 (기준표 고르기)</legend>
+  <label>바닥판 <select id="m-slab"><option value="rc">철근콘크리트</option><option value="steel">강바닥판</option></select></label>
+  <label>거더 <select id="m-girder"><option value="psc">PSC</option><option value="rc">철근콘크리트</option><option value="steel">강재</option></select></label>
+  <label>가로보 <select id="m-secondary"><option value="rc">철근콘크리트</option><option value="steel">강재</option></select></label>
+  <label>난간·연석 <select id="m-rail"><option value="conc">콘크리트</option><option value="steel">강재</option></select></label>
+  <label>교면포장 기준 <select id="m-pave"><option value="pave1">불량률 5%·10% 표</option><option value="pave2">불량률 10%·30% 표</option></select></label>
+ </fieldset>
+ <p id="msg" class="muted" aria-live="polite"></p>
+</section>
+
+<ol class="flow" aria-label="일 순서">
+ <li><a href="#s-span">① 경간 구성</a></li><li><a href="#s-match">② 손상 배정</a></li><li><a href="#s-grid">③ 통합 결과표</a></li><li><a href="#s-comb">④ 구조형식 합치기·종합</a></li>
+</ol>
+
+<section class="card" id="s-span">
+ <h3>① 경간 구성과 점검면적</h3>
+ <p class="muted">경간 이름은 과업 정보의 경간 구성(없으면 기록에 나온 경간)에서 가져왔습니다. 바닥판·포장 점검면적은 연장×폭으로 잡습니다. 다른 부재 면적은 아는 경우만 넣으세요(없으면 그 부재는 폭 기준으로만 봅니다).</p>
+ <div class="tw"><table id="tSpan"></table></div>
+ <div class="act"><button type="button" id="addRow">+ 경간</button><button type="button" id="fromRec">기록의 경간으로 다시 만들기</button></div>
+</section>
+
+<section class="card" id="s-match">
+ <h3>② 손상 배정 <small id="mCount" class="muted"></small></h3>
+ <p class="muted">기록마다 부재 칸·평가 칸·경간을 자동으로 정했습니다. 틀린 줄만 고르세요. 바꾸면 바로 다시 계산합니다.</p>
+ <div class="tabs" id="mTabs" role="tablist"></div>
+ <div class="tw"><table id="tMatch"></table></div>
+ <div class="act"><button type="button" id="resetOv">모두 자동으로 되돌리기</button></div>
+</section>
+
+<section class="card" id="s-grid">
+ <h3>③ 통합 결과표 (경간·부재별 a~e)</h3>
+ <p class="muted">칸을 누르면 그 등급이 나온 까닭이 아래에 나옵니다. 고르면 사람이 정한 값(굵은 테두리)으로 바뀌고, '자동'을 고르면 되돌아갑니다. 내구성 칸은 내구성 시험(30번) 등급입니다.</p>
+ <div class="tw"><table id="tGrid" class="grid"></table></div>
+ <div id="why" class="out"></div>
+ <div id="res" class="out"></div>
+ <div id="flags"></div>
+</section>
+
+<section class="card" id="s-comb">
+ <h3>④ 여러 구조형식 합치기 · 안전성 · 종합</h3>
+ <p class="muted">본교와 접속교처럼 구조형식이 둘 이상이면 각 시설물(또는 구간)을 위에서 평가한 뒤 연장(차로)으로 합칩니다. 한 형식뿐이면 첫 줄만 두세요.</p>
+ <div class="tw"><table id="tComb"></table></div>
+ <div class="act"><button type="button" id="addPart">+ 다른 구간 점수 넣기</button></div>
+ <div id="combOut" class="out"></div>
+ <div class="g3">
+  <label>안전율 SF(최소) <input id="sf" inputmode="decimal" placeholder="예 1.12"></label>
+  <label class="chk"><input type="checkbox" id="loadOk"> 내하력이 설계하중보다 큼</label>
+ </div>
+ <div id="totOut" class="out"></div>
+</section>
+<p class="muted">3종 시설물 등급(A~E 5단계 직접 판정)은 2번 정기안전점검 화면에서 다룹니다(준비 중). 근거 표시: <span class="bt bt-doc">지침 원문</span> 원문 확인, <span class="bt bt-chk">확인 필요</span> 원문 대조 전, <span class="bt bt-none">근거 없음</span> 실무 기본값.</p>
+</main>
+</div>
+</div>
+<script src="../jobs.js"></script>
+<script src="../shared.js"></script>
+<script src="../lib/zip.js"></script>
+<script src="../lib/xlsx.js"></script>
+<script src="../durability/engine.js"></script>
+<script src="../durability/store.js"></script>
+<script src="engine.js"></script>
+<script src="auto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

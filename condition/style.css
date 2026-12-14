@@ -1,0 +1,18 @@
+.cd .flow{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.cd .flow a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--pri);text-decoration:none;font-weight:600;font-size:14px}
+.cd td input,.cd td select{min-height:36px;padding:2px 6px;font-size:13px}
+.cd td input.n{width:80px}
+.cd .grid td{text-align:center;padding:3px}
+.cd .grid td select{width:56px;min-width:56px;padding:0 2px;text-align:center;font-weight:700}
+.cd .grid td.man select{border:2px solid #222}
+.cd .grid td.sel{outline:2px solid var(--pri)}
+.cd .grid td.ga select{background:#eaf3e7}.cd .grid td.gb select{background:#eef3df}.cd .grid td.gc select{background:#fbf0cc}.cd .grid td.gd select{background:#f9dcc6}.cd .grid td.ge select{background:#f6cfcb}
+.cd .grid tr.sum td{font-variant-numeric:tabular-nums;font-size:12.5px;background:var(--bg)}
+.cd .big{font-size:22px;font-weight:700}
+.cd .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.cd .chk input{width:auto;min-height:auto}
+.cd .fl{border:1px solid #e3a09a;background:#fff6f5;border-radius:8px;padding:8px 12px;margin:8px 0}
+.cd .fl label{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:14px}
+.cd .fl input{width:auto;min-height:auto;margin-top:3px}
+.cd .off td{color:#999}
+.cd .tabs button small{font-weight:400;margin-left:4px}
