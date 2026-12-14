@@ -48,7 +48,9 @@
 
   // 탭
   const tabs = [...document.querySelectorAll('.tabs button')];
-  function showTab(t) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t))); ['rb', 'cb', 'cl', 'sum'].forEach((k) => { $('p-' + k).hidden = k !== t; }); if (t === 'sum') drawSum(); }
+  let lastMS = null;
+  function showTab(t) {
+    if (lastMS && ['rb', 'cb', 'cl'].includes(t) && !editing[t] && !$(t + '-부재').value) { $(t + '-부재').value = lastMS[0]; $(t + '-경간').value = lastMS[1]; } tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t))); ['rb', 'cb', 'cl', 'sum'].forEach((k) => { $('p-' + k).hidden = k !== t; }); if (t === 'sum') drawSum(); }
   tabs.forEach((b) => { b.onclick = () => showTab(b.dataset.t); });
 
   // 강도식 선택
@@ -101,7 +103,7 @@
     if (r.dropped) ol.append(el('li', r.dropped.length >= 4 ? 'bad' : '', `버린 값 ${r.dropped.length}개` + (r.dropped.length ? `: ${r.dropped.map((d) => `${d.i}번째 ${d.v}`).join(', ')}` : '')));
     if (!r.ok) { o.append(ol, el('p', 'bad', r.reason)); r.src.forEach((s) => o.append(tag(s))); return; }
     ol.append(el('li', '', `남은 ${r.kept}개 평균 Rm = ${r.Rm}`));
-    if (r.R !== undefined) ol.append(el('li', '', `앤빌 보정 R = Rm × 80 / Ra = ${r.Rm} × ${r.anvilK} = ${r.R}`));
+    if (r.R !== undefined) ol.append(el('li', '', `앤빌 보정 R = Rm × 80 / Ra = ${r.Rm} × 80 / ${D.num(it.inp.anvil)} = ${r.R}`));
     ol.append(el('li', '', `보정값 Δ ${r.delta >= 0 ? '+' : ''}${r.delta} → 보정반발경도 R0 = ${r.R0}`));
     ol.append(el('li', '', `재령 보정계수 α = ${r.alpha} (${r.alphaNote})`));
     o.append(ol);
@@ -110,7 +112,7 @@
     const tw = el('div', 'tw'); tw.append(t); o.append(tw);
     const big = el('p', 'big', r.fcAvg === null ? '평균에 넣을 식을 고르세요' : `추정 압축강도 ${r.fcAvg} MPa` + (r.ct ? ` (코어 보정 Ct ${r.ct} 곱함)` : ''));
     o.append(big);
-    if (r.ratio !== undefined) o.append(el('p', '', `설계기준강도 ${r.fck} MPa 대비 ${Math.round(r.ratio * 100)}% — 강도 자체의 a~e 판정 기준은 교량편 상태평가표에 없어 안전성평가 자료로만 씁니다(근거 없음).`));
+    if (r.ratio !== undefined) o.append(el('p', '', `설계기준강도 ${r.fck} MPa 대비 ${Math.round(r.ratio * 100)}% — 교량편 상태평가 기준표에서 강도 a~e 기준을 찾지 못해 안전성평가 자료로만 씁니다(확인 필요).`));
     else if (!fv().fck) o.append(el('p', 'muted', '시설물 공통값에 fck를 넣으면 설계강도 대비 비율을 보여 줍니다.'));
     if (!fv().built) o.append(el('p', 'warn', '※ 시설물 준공일이 없어 재령 보정 α=1.0으로 계산했습니다.'));
     const seen = new Set(); r.src.forEach((s) => { if (!seen.has(s.b)) { seen.add(s.b); o.append(tag(s)); } });
@@ -155,7 +157,7 @@
       else { it.id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); db.items.push(it); }
       if (!S.save(db)) { msg('이 기기 저장 공간에 저장하지 못했습니다.'); return; }
       msg(`${it.위치 || '측점'}을(를) 저장했습니다${k === 'rb' && !r.ok ? ' (이 군은 무시 판정으로 결과 정리에서 빠집니다)' : ''}.`);
-      clearForm(k, true); refresh();
+      lastMS = [it.부재, it.경간]; clearForm(k, true); refresh();
     };
     $(k + 'New').onclick = () => clearForm(k, true);
   });
