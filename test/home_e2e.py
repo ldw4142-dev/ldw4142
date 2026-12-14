@@ -13,25 +13,28 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(base + "/"); pg.wait_for_selector(".tile")
     assert "안전진단 작업대" in pg.inner_text("h1")
-    assert pg.locator(".tile").count() == 6, pg.locator(".tile").count()
-    assert pg.locator(".tile.task").count() == 3 and pg.locator(".grp").count() == 2
-    assert pg.locator(".gh h2").first.inner_text() == "업무"
+    # v2 이후 홈: 진행 중 과업 / 업무별 기준 · 프로그램 / 공통 도구 / 내 자동화 도구 / 최근 업데이트 (전체 타일 수는 과업·도구에 따라 바뀌므로 세지 않음)
+    assert pg.locator(".gh h2").first.inner_text() == "진행 중 과업"
+    assert "업무별 기준 · 프로그램" in pg.inner_text("main") and "공통 도구" in pg.inner_text("main")
+    assert pg.locator(".tile.task").count() == 3
+    assert pg.locator('a.tile.empty:has-text("첫 과업 등록")').count() == 1
     assert pg.locator("#updates li").count() >= 3
-    assert pg.locator('a.tile:has-text("도로차단계획")').count() == 1
-    assert pg.locator('a.tile:has-text("드론 촬영")').count() == 1 and pg.locator('a.tile:has-text("GPS 측량")').count() == 1
+    for n in ("도로차단계획", "드론 촬영", "GPS 측량", "보고서 구성 · 원본 자료"):
+        assert pg.locator(f'a.tile:not(.task):has-text("{n}")').count() == 1, n
     pg.screenshot(path="/tmp/home.png")
     for n in ("정기안전점검", "정밀안전점검", "정밀안전진단"):
         assert pg.locator(f'a.tile.task:has-text("{n}")').count() == 1, n
     # 정기안전점검 업무 화면 -> 현장 손상기록 -> 정기안전점검 프로그램
     pg.click('a.tile.task:has-text("정기안전점검")'); pg.wait_for_selector(".prog")
     assert "/task/" in pg.url and pg.inner_text("h1") == "정기안전점검"
-    assert pg.locator(".grp").count() == 3 and pg.locator(".card").count() == 4
-    assert pg.locator(".prog.off").count() == 1 and "재료시험 기준이 없음" in pg.inner_text(".prog.off")
+    assert pg.locator(".grp").count() == 3 and pg.locator(".card").count() == 5
+    assert "재료시험 기준이 없음" in pg.inner_text("body")
+    assert pg.locator('a.prog[href="../report/?kind=periodic"]').count() == 1
     assert "완료한 달의 마지막 날" in pg.inner_text(".tright")
     pg.screenshot(path="/tmp/task.png")
     pg.click('a.prog:has-text("현장 손상기록")'); pg.wait_for_selector(".step")
     assert pg.url.endswith("/periodic/")
-    assert pg.locator(".step").count() == 4 and pg.locator(".step.soon").count() == 2 and pg.locator("#files .rows li").count() == 7
+    assert pg.locator(".step").count() == 4 and pg.locator(".step.soon").count() == 1 and pg.locator("#files .rows li").count() == 7
     pg.screenshot(path="/tmp/periodic.png")
     pg.click('.step a.card:has-text("현장 어플")'); pg.wait_for_selector("#fac option", state="attached")
     assert pg.url.endswith("/field/")
@@ -46,14 +49,16 @@ with sync_playwright() as p:
     # 정밀안전진단 업무 화면, 알 수 없는 id는 첫 업무로
     pg.goto(base + "/task/?id=diagnosis"); pg.wait_for_selector(".prog")
     assert pg.inner_text("h1") == "정밀안전진단" and pg.locator(".chip.st-design").count() == 2
+    assert pg.locator('a.prog[href="../report/?kind=diagnosis"]').count() == 1
     pg.goto(base + "/task/?id=zzz"); pg.wait_for_selector(".prog"); assert pg.inner_text("h1") == "정기안전점검"
     # 데이터 정리(log)는 정밀안전점검 화면의 비파괴 시험 기록에서
     pg.goto(base + "/task/?id=precise-check"); pg.wait_for_selector(".prog")
     assert pg.locator('a.prog[href="../log/"]').count() == 1
     # 오늘 현장: 저장하면 드론 촬영 입력 칸에 자동으로 들어간다
     pg.goto(base + "/"); pg.wait_for_selector(".tile")
-    pg.click("#site .lnk"); pg.fill("#sName", "시험현장"); pg.fill("#sFac", "시험교"); pg.fill("#sDate", "2026-12-20"); pg.click("#site button[type=submit]")
-    assert "시험현장 · 시험교" in pg.inner_text("#site") and "2026-12-20" in pg.inner_text("#site")
+    # 첫 .lnk는 '+ 새 과업' 링크라서 '직접 입력' 버튼을 누름. 과업이 없을 때는 점검일이 #site에 보이지 않음
+    pg.click("#site button.lnk"); pg.fill("#sName", "시험현장"); pg.fill("#sFac", "시험교"); pg.fill("#sDate", "2026-12-20"); pg.click("#site button[type=submit]")
+    assert "시험현장 · 시험교" in pg.inner_text("#site")
     pg.goto(base + "/drone/"); pg.wait_for_selector("input")
     vals = pg.evaluate("[...document.querySelectorAll('input')].map(i => i.value)")
     assert "시험현장" in vals and "시험교" in vals and "2026-12-20" in vals, vals
