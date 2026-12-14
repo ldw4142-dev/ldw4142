@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>신축이음·받침 이동량</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>신축이음 · 받침 이동량 검토</h1>
+  <div class="sub">온도에 따른 이동량(Δl = α·ΔT·L), 유간·가동 여유량 O.K/N.G, 가동 여유량 등급, 받침 연단거리 (시험판)</div>
+</header>
+<main>
+  <div class="two">
+  <div>
+  <section id="sHead">
+    <h2>① 교량과 온도</h2>
+    <div class="fields">
+      <label>과업 <select id="jobSel"></select></label>
+      <label>시설물명 <input data-k="facility" list="facList" placeholder="예: 가람교"></label>
+      <label>점검일 <input data-k="date" type="date"></label>
+      <label>교량 형식
+        <select data-k="type" id="typeSel"></select>
+      </label>
+      <label>지역 구분
+        <select data-k="region"><option value="normal">보통지방</option><option value="cold">한랭지방</option></select>
+      </label>
+      <label>측정 온도 (℃) <input data-k="Tm" inputmode="decimal" placeholder="구체 온도 권장"></label>
+    </div>
+    <datalist id="facList"></datalist>
+    <p class="basis" id="regionNote"></p>
+    <h3>기상청 최고·최저 기온 (직접 입력)</h3>
+    <p class="muted small">가까운 기상청 관측소의 기록 최고·최저 기온을 넣으세요. 둘 다 비우면 [해설 표 1.2.3] 값을 씁니다. 기상청 자료 자동 조회는 인증키가 있어야 해서 아직 넣지 않았습니다.</p>
+    <div class="fields">
+      <label>관측소 <input data-k="kmaSt" placeholder="예: 광주"></label>
+      <label>최저 기온 (℃) <input data-k="kmaMin" inputmode="decimal"></label>
+      <label>최고 기온 (℃) <input data-k="kmaMax" inputmode="decimal"></label>
+      <label>선팽창계수 직접 입력 <input data-k="alpha" inputmode="decimal" placeholder="비우면 형식별 값"></label>
+    </div>
+    <div id="headOut"></div>
+  </section>
+
+  <section id="sBasis">
+    <h2>근거</h2>
+    <div id="basisBox"></div>
+  </section>
+  </div>
+
+  <div>
+  <section id="sItems">
+    <h2>② 위치별 측정과 검토</h2>
+    <p class="muted small">신축이음 한 곳, 받침 한 곳마다 카드를 하나씩 만듭니다. 신축장은 고정단(또는 이동 원점)에서 그 위치까지 늘고 줄어드는 길이입니다.</p>
+    <div class="row"><button class="primary" id="addJoint" type="button">신축이음 추가</button><button class="primary" id="addBearing" type="button">받침 추가</button></div>
+    <div id="items"></div>
+  </section>
+
+  <section id="sOut">
+    <h2>③ 보고서로 내보내기</h2>
+    <p class="muted small">엑셀로 받거나 표를 복사해 한글 보고서에 붙여 넣습니다. 근거 줄이 같이 들어갑니다.</p>
+    <div class="row"><button class="ghost" id="xlsx" type="button">엑셀로 받기</button><button class="ghost" id="copy" type="button">표 복사 (한글·엑셀)</button><span class="muted small" id="copyMsg"></span></div>
+    <div id="sumBox"></div>
+  </section>
+  </div>
+  </div>
+</main>
+<script src="../site.js"></script>
+<script src="../lib/zip.js"></script>
+<script src="../lib/xlsx.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
