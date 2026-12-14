@@ -1,4 +1,5 @@
 (function () {
+  if (window.WBSITE) WBSITE.jobLink('../'); // 오늘 과업으로 돌아가는 링크(site.js)
   const NKEY = 'nde-project-v1', LKEY = 'nde-log-v1';
   let data = null, proj = { structures: [], settings: {} }, log = {}, active = null;
   const $ = (id) => document.getElementById(id);

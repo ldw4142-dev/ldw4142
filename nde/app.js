@@ -1,4 +1,5 @@
 (function () {
+  if (window.WBSITE) WBSITE.jobLink('../'); // 오늘 과업으로 돌아가는 링크(site.js)
   const KEY = 'nde-project-v1';
   let data = null;
   let state = { name: '', settings: { add_rounding: 'ceil' }, structures: [], active: null };

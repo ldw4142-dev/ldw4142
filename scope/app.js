@@ -1,4 +1,5 @@
 (async function () {
+  if (window.WBSITE) WBSITE.jobLink('../'); // 오늘 과업으로 돌아가는 링크(site.js)
   'use strict';
   const $ = (id) => document.getElementById(id);
   const h = (tag, attrs, ...kids) => {
