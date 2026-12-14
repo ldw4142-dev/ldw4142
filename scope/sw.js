@@ -1,4 +1,4 @@
-const V = 'sc-v4';
+const V = 'sc-v5';
 const SHELL = ['./', '../site.js', './index.html', './style.css', './app.js', './engine.js', './rules/scope.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('sc-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -6,5 +6,5 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) { const c = r.clone(); caches.open(V).then((x) => x.put(e.request, c)); } return r; })
-    .catch(() => caches.match(e.request, { ignoreSearch: true })));
+    .catch(() => caches.open(V).then((x) => x.match(e.request, { ignoreSearch: true }))));
 });

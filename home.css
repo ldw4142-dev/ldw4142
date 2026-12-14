@@ -93,6 +93,7 @@ a.btn,label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0
 label.btn.sec{border-color:var(--line);color:var(--ink)}
 .sform select,.sform textarea,.card textarea{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 12px;font:inherit;color:var(--ink);width:100%}
 .sform label.full{grid-column:1/-1}
+.sform .note.full{grid-column:1/-1}
 .checks{list-style:none;padding:0!important;gap:2px!important}
 .checks li{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef1f4}
 .checks label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}

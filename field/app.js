@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = window.FieldLib;
-  const VER = '2026-12-14b';
+  const VER = '2026-12-14c';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -291,7 +291,7 @@
     if (saved) cfg = saved; else { try { cfg = await (await fetch('config.sample.json')).json(); } catch (e) { /* 기본값 유지 */ } }
     cfgName = (await kvGet('cfgName')) || '';
     // 오늘 갈 시설물이 바뀐 때만 그쪽으로 맞춤(현장에서 직접 바꾼 시설물은 다시 열어도 유지)
-    stage = '과업 확인'; if (window.WBSITE) { JOB = window.WBSITE.pickJob(location.search).job || null; jobId = JOB ? JOB.id : ''; }
+    stage = '과업 확인'; if (window.WBSITE && typeof window.WBSITE.pickJob === 'function') { JOB = window.WBSITE.pickJob(location.search).job || null; jobId = JOB ? JOB.id : ''; }
     const kSeen = jobId ? 'todaySeen:' + jobId : 'todaySeen';
     stage = '오늘 시설물'; const tf = todayFacility(); const seen = await kvGet(kSeen);
     if (tf && tf !== seen) { await kvSet(kSeen, tf); await kvSet(kFac(), tf); }
