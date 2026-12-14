@@ -29,6 +29,43 @@
     return cell;
   }
 
+  // 주의구간 교통안전표지 배치: 지침 3.2.1 나(p.17~18)와 표 3.3(p.19), 그림 3.2·3.3(p.20)
+  // d는 완화구간 시점(=주의구간 끝)에서 전방으로 잰 거리, s는 주의구간 시점에서 잰 위치
+  function signPlan(G, area, speed, C, inGap, assume) {
+    const SG = G.signs;
+    const tGap = rowDesc(SG.gap[area], speed)[1];
+    let gap = tGap;
+    if (inGap > 0 && inGap !== tGap) { gap = inGap; assume.push(`표지 간격은 입력값 ${inGap} m를 썼습니다. 지침 표 3.3 값은 ${tGap} m입니다.`); }
+    if (area === 'expressway' && speed < 80) assume.push(`제한속도 ${speed} km/h는 표 3.3 고속국도 행(80~110 km/h)에 없어 300 m를 적용했습니다.`);
+    const fin = rowDesc(SG.final[area], speed)[1];
+    const firsts = area === 'expressway' ? SG.first.expressway.filter((d) => d <= C) : [C];
+    const list = [];
+    const at = (d, name) => list.push({ d, s: Math.round((C - d) * 100) / 100, name });
+    firsts.forEach((d) => at(d, '‘도로공사중’ 주의표지'));
+    const d0 = Math.min(...firsts);
+    const rep = [d0 - gap, d0 - 2 * gap];
+    rep.forEach((d) => at(d, '공사구간 전용 주의표지'));
+    if (rep[1] - fin < 1) assume.push(`전용 주의표지 두 번째 위치(전방 ${rep[1]} m)가 마지막 표지(전방 ${fin} m)와 겹치거나 앞서지 않습니다. 지침 3.2.1 다(주의구간 기준 적용이 어려운 경우)를 확인하세요.`);
+    at(fin, '‘차로없어짐’ 주의표지(또는 전용 주의표지)');
+    list.sort((a, b) => b.d - a.d);
+    const reg = area === 'expressway'
+      ? { count: 2, text: '규제표지(제한속도 등)는 전용 주의표지 후방 100 m에 1개씩 둡니다(그림 3.2).' }
+      : { count: 2, text: '규제표지(제한속도 등)는 전용 주의표지 후방 20~100 m 범위에 1개씩 둡니다(위치는 현장 판단, 그림 3.3).' };
+    return { gap, tableGap: tGap, final: fin, list, reg, basis: SG.table };
+  }
+
+  // 단시간·이동 공사의 작업보호자동차와 충돌 안전거리: 지침 3.3(p.29~31), 표 3.8~3.10
+  function guardPlan(G, workType, road, area, speed, gap) {
+    if (workType === 'fixed') return null;
+    if (workType === 'short') {
+      const row = (road === 'expressway' || speed >= 80) ? G.short.rows[0] : speed >= 60 ? G.short.rows[1] : G.short.rows[2];
+      const cr = rowDesc(G.crash.fixed.rows, speed)[1];
+      return { type: 'short', protect: row.protect, sign: row.sign, crash: cr, crashBasis: G.crash.fixed.table, basis: G.short.table, def: G.short.def, noProtect: G.short.noProtect, signGap: gap };
+    }
+    const cr = rowDesc(G.crash.mobile.rows, speed)[1];
+    return { type: 'mobile', protect: road === 'expressway' ? G.mobile.protect.expressway : G.mobile.protect.general, crash: cr, crashBasis: G.crash.mobile.table, basis: G.mobile.table, note: G.mobile.note, signGap: gap };
+  }
+
   function compute(inp, G) {
     const notes = [], assume = [], missing = [];
     const speed = num(inp.speed), lanes = num(inp.lanes), laneW = num(inp.laneW) || 3.5;
@@ -43,8 +80,12 @@
 
     const area = road === 'expressway' ? 'expressway' : (inp.area === 'urban' ? 'urban' : 'rural');
     const C = rowDesc(G.caution[area], speed)[1];
-    if (area !== 'expressway' && ((area === 'rural' && speed < 60) || (area === 'urban' && speed < 40) || speed > 100)) assume.push(G.caution.assumed);
+    if (area === 'rural' && speed < 60) assume.push(G.caution.assumed);
     const r = { C, area, speed, lanes, laneW, workLen, closure, road };
+    const workType = ['short', 'mobile'].includes(inp.workType) ? inp.workType : 'fixed';
+    r.workType = workType;
+    r.signPlan = signPlan(G, area, speed, C, signGap, assume);
+    r.guard = guardPlan(G, workType, road, area, speed, r.signPlan.gap);
 
     // 형상: y는 중앙분리대(또는 중앙선) 쪽 0에서 갓길 쪽으로 증가
     const S = 2.0; // 도식용 갓길 폭
@@ -55,8 +96,8 @@
       r.segments = [{ id: 'caution', name: '주의구간', from: 0, to: C, basis: G.caution.table }, { id: 'work', name: '차단구간', from: C, to: C + workLen, basis: '입력값' }];
       r.items = [];
       notes.push('전면 차단은 테이퍼로 처리하지 않고 정지·우회를 계획해야 합니다. 우회로와 교통통제 방식은 경찰서·관리청과 협의한 내용으로 직접 정하세요(이 프로그램은 길이·시설 수를 계산하지 않습니다).');
-      r.counts = { cone: null, sign: signGap > 0 ? Math.floor(C / signGap) + 1 : null };
-      if (!(signGap > 0)) missing.push('표지판 간격(지침 표 3.3)');
+      r.items = r.signPlan.list.map((x) => ({ k: 'sign', s: x.s, y: Wd + S + 1, name: x.name }));
+      r.counts = { cone: null, sign: r.signPlan.list.length, reg: r.signPlan.reg.count };
       r.notes = notes; r.assumptions = assume; r.missing = missing; r.ok = true; return r;
     }
 
@@ -98,15 +139,11 @@
     for (let i = 1; i <= nW; i++) { const s = Math.min(s1 + i * wsp.val, s2); items.push({ k: 'work', s, y: near }); }
     const nM = Math.ceil(Tm / tsp);
     for (let i = 1; i <= nM; i++) { const s = Math.min(s2 + i * tsp, s3); items.push({ k: 'term', s, y: lerp(s, s2, s3, near, far) }); }
-    let signs = null;
-    if (signGap > 0) {
-      signs = [];
-      for (let s = 0; s <= C + 1e-9; s += signGap) signs.push({ k: 'sign', s: Math.round(s * 100) / 100, y: Wd + S + 1 });
-      items.push(...signs);
-    } else missing.push('표지판 간격(지침 표 3.3 원문 값을 입력하세요)');
+    const signs = r.signPlan.list.map((x) => ({ k: 'sign', s: x.s, y: Wd + S + 1, name: x.name }));
+    items.push(...signs);
     r.items = items;
     const cnt = (k) => items.filter((x) => x.k === k).length;
-    r.counts = { coneTaper: cnt('taper'), coneWork: cnt('work'), coneTerm: cnt('term'), cone: cnt('taper') + cnt('work') + cnt('term'), sign: signs ? signs.length : null };
+    r.counts = { coneTaper: cnt('taper'), coneWork: cnt('work'), coneTerm: cnt('term'), cone: cnt('taper') + cnt('work') + cnt('term'), sign: signs.length, reg: r.signPlan.reg.count };
     if (inp.night) notes.push('야간 작업: 회전경광등 등 야간 안전시설은 경찰 지침 별표 1 예시에 있으나 기준을 확인하지 못해 개수를 계산하지 않았습니다.');
     r.notes = notes; r.assumptions = assume; r.missing = missing; r.ok = true;
     return r;
@@ -144,6 +181,6 @@
     return o;
   }
 
-  const api = { compute, svg, pickUp, rowDesc };
+  const api = { compute, svg, pickUp, rowDesc, signPlan, guardPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RB = api;
 })(typeof self !== 'undefined' ? self : this);

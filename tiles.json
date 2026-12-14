@@ -129,7 +129,8 @@
        "title": "과업·수량 확인",
        "desc": "기본과업 · 선택과업, 시설물편 기준",
        "icon": "doc",
-       "status": "soon"
+       "status": "beta",
+       "href": "scope/?kind=precise-check"
       },
       {
        "title": "도로차단계획",
@@ -261,7 +262,8 @@
        "title": "과업·수량 확인",
        "desc": "기본과업 · 선택과업",
        "icon": "doc",
-       "status": "soon"
+       "status": "beta",
+       "href": "scope/?kind=diagnosis"
       },
       {
        "title": "도로차단계획",
@@ -375,7 +377,7 @@
  "tools": [
   {
    "title": "도로차단계획",
-   "desc": "현장조사 때 도로 차단 구간·안전시설 수량·근거·연락처·계획서(PDF)",
+   "desc": "현장조사 때 도로 차단 구간·표지·콘 수량(교통관리지침 원문 대조)·단시간·이동 작업 기준·연락처·계획서(PDF)",
    "href": "roadblock/",
    "icon": "road",
    "phase": "현장 가기 전",

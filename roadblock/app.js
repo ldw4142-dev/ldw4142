@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
-  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '' };
+  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
   try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.project && st.name) S.project = st.name; if (!S.facility && st.facility) S.facility = st.facility; if ('date' in S && !S.date && st.date) S.date = st.date; } catch (e) { /* 오늘 현장 값이 없으면 그대로 */ }
   let contacts = store.get('rbplan.contacts.v1', null);
@@ -44,6 +44,16 @@
     CLOSURES.forEach(([k, t]) => { const b = h('button', { class: S.closure === k ? 'on' : '', type: 'button', text: t }); b.addEventListener('click', () => { S.closure = k; persist(); segs(); render(); }); cs.append(b); });
     const ns = $('nightSeg'); ns.textContent = '';
     [[false, '주간'], [true, '야간']].forEach(([v, t]) => { const b = h('button', { class: S.night === v ? 'on' : '', type: 'button', text: t }); b.addEventListener('click', () => { S.night = v; persist(); segs(); render(); }); ns.append(b); });
+    const ts = $('typeSeg'); ts.textContent = '';
+    TYPES.forEach(([v, t]) => { const b = h('button', { class: S.workType === v ? 'on' : '', type: 'button', text: t }); b.addEventListener('click', () => { S.workType = v; persist(); segs(); render(); }); ts.append(b); });
+  }
+  const TYPES = [['fixed', '고정(단기 이상)'], ['short', '단시간'], ['mobile', '이동']];
+  // 지침 표 3.1(p.14): 단시간 = 1일 주간 1시간 이내 동일지점, 1시간 초과·야간 = 단기
+  function minutes() { const m = (t) => { const a = String(t || '').split(':').map(Number); return a.length === 2 && a.every(isFinite) ? a[0] * 60 + a[1] : null; }; const a = m(S.t1), b = m(S.t2); return a === null || b === null ? null : (b - a + 1440) % 1440; }
+  function typeNote() {
+    const mn = minutes(); let t = '공사 구분(지침 표 3.1, p.14): 단시간은 1일 주간 1시간 이내 동일지점, 1시간 초과나 야간은 단기(고정) 공사, 이동은 이동하거나 정지·이동을 반복하는 작업입니다.';
+    if (S.workType === 'short' && (S.night || (mn !== null && mn > 60))) t += ` 지금 입력은 ${S.night ? '야간' : '작업 ' + mn + '분'}이라 단시간 공사 조건에 맞지 않습니다.`;
+    $('typeNote').textContent = t;
   }
 
   // ---- 지도 (OpenStreetMap / 브이월드 / 카카오맵 / 네이버 지도) ----
@@ -130,13 +140,13 @@
   }
 
   // ---- 계산·표시 ----
-  const inputsOf = () => ({ road: S.road, area: S.area, speed: S.speed, lanes: S.lanes, laneW: S.laneW, workLen: S.workLen, signGap: S.signGap, closure: S.closure, night: S.night });
+  const inputsOf = () => ({ road: S.road, area: S.area, speed: S.speed, lanes: S.lanes, laneW: S.laneW, workLen: S.workLen, signGap: S.signGap, closure: S.closure, night: S.night, workType: S.workType });
   function render() {
     const rd = ROADS[S.road];
     const ag = $('agency'); ag.placeholder = rd.agency; if (document.activeElement !== ag) ag.value = S.agency || '';
     $('areaNote').textContent = S.road === 'expressway' ? '고속도로는 지침 표의 고속도로 행(주의구간 1.5 km, 종결구간 차로당 30 m)을 적용합니다.' : '지방부·도시부에 따라 주의구간 길이가 다릅니다. 시군도 선택 시 도시부로 바뀝니다. 직접 바꿀 수 있습니다.';
     last = RB.compute(inputsOf(), G);
-    renderResult(); renderLaw(); drawOnMap(); extLinks();
+    typeNote(); renderResult(); renderLaw(); drawOnMap(); extLinks();
   }
   function renderResult() {
     const box = $('resBox'); box.textContent = '';
@@ -154,9 +164,22 @@
       t2.append(h('tr', null, h('td', { text: '도류화시설(콘) 종결구간' }), h('td', { class: 'n', text: f(c.coneTerm) + ' EA' }), h('td', { class: 'small', text: `${r.spacing.transition} m 간격 (준용)` })));
       t2.append(h('tr', null, h('td', null, h('b', { text: '콘 합계' })), h('td', { class: 'n' }, h('b', { text: f(c.cone) + ' EA' })), h('td')));
     }
-    t2.append(h('tr', null, h('td', { text: '공사 안내 표지판' }), h('td', { class: 'n', text: c.sign === null ? '간격 입력' : f(c.sign) + ' EA' }), h('td', { class: 'small', text: c.sign === null ? '지침 표 3.3 값을 입력하면 계산' : `${S.signGap} m 간격, 주의구간 안` })));
-    ['작업보호차량·TMA', '유도차량', '신호수·안전요원', '회전경광등·야간 조명'].forEach((n) => t2.append(h('tr', null, h('td', { text: n }), h('td', { class: 'n', text: '-' }), h('td', { class: 'small' }, h('span', { class: 'chip todo', text: '확인 필요' }), ' 기준을 읽지 못해 계산하지 않음'))));
+    const sp = r.signPlan;
+    t2.append(h('tr', null, h('td', { text: '주의표지(도로공사중·전용·차로없어짐)' }), h('td', { class: 'n', text: f(c.sign) + ' EA' }), h('td', { class: 'small', text: `완화구간 시점 전방 ${sp.list.map((x) => f(x.d) + ' m').join(', ')} · 전용 표지 간격 ${sp.gap} m (${sp.basis})` })));
+    t2.append(h('tr', null, h('td', { text: '규제표지(제한속도 등)' }), h('td', { class: 'n', text: f(c.reg) + ' EA' }), h('td', { class: 'small', text: sp.reg.text })));
+    if (r.guard) {
+      const g = r.guard;
+      t2.append(h('tr', null, h('td', { text: '작업보호자동차' }), h('td', { class: 'n', text: g.protect }), h('td', { class: 'small', text: g.basis })));
+      t2.append(h('tr', null, h('td', { text: '충돌 안전거리(작업보호자동차~작업)' }), h('td', { class: 'n', text: g.crash + ' m 이상' }), h('td', { class: 'small', text: g.crashBasis })));
+    }
+    (r.guard ? ['유도차량', '신호수·안전요원', '회전경광등·야간 조명'] : ['작업보호차량·TMA', '유도차량', '신호수·안전요원', '회전경광등·야간 조명']).forEach((n) => t2.append(h('tr', null, h('td', { text: n }), h('td', { class: 'n', text: '-' }), h('td', { class: 'small' }, h('span', { class: 'chip todo', text: '확인 필요' }), ' 기준을 읽지 못해 계산하지 않음'))));
     box.append(h('h3', { text: '필요 안전시설' }), t2);
+    if (r.guard) {
+      const g = r.guard;
+      const gl = g.type === 'short' ? [g.def, '표지: ' + g.sign, g.noProtect, `작업보호자동차 간 거리·표지 이격은 판단시거(표 3.3) ${g.signGap} m입니다.`] : [g.note, `작업보호자동차 간 거리는 판단시거(표 3.3) ${g.signGap} m입니다.`];
+      box.append(h('div', { class: 'verdict', text: (g.type === 'short' ? '단시간 공사' : '이동 공사') + ' 기준 (' + g.basis + ')' }), h('ul', { class: 'small' }, gl.map((m) => h('li', { text: m }))));
+      box.append(h('p', { class: 'small muted', text: '아래 구간·콘 계산은 고정 공사 기준입니다. 작업보호자동차를 두지 않을 때 이 배치를 따릅니다.' }));
+    }
     if (r.geom && r.items.length) {
       const f1 = h('div', { class: 'fig' }); f1.innerHTML = RB.svg(r, 0, r.total, 640, 150);
       const f2 = h('div', { class: 'fig' }); f2.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 640, 190);
@@ -168,9 +191,10 @@
     if (msgs.length) box.append(h('details', null, h('summary', { class: 'small', text: `적용한 가정·안내 ${msgs.length}건` }), h('ul', { class: 'small' }, msgs.map((m) => h('li', { text: m })))));
     box.append(h('p', { class: 'small muted', text: G.source + ' 확인하지 못한 항목: ' + G.unverified.join(' / ') }));
   }
-  const chip = (st) => h('span', { class: 'chip ' + st, text: st === 'search' ? '검색본 확인' : '확인 필요' });
+  const STL = { orig: '원문 대조', search: '검색본 확인', todo: '확인 필요' };
+  const chip = (st) => h('span', { class: 'chip ' + (st === 'orig' ? 'search' : st), text: STL[st] || '확인 필요' });
   function lawCard(l) {
-    return h('div', { class: 'law' }, h('b', { text: l.name + ' ' + l.article }), chip(l.status), h('p', { text: l.body }), h('p', { class: 'muted', text: '주의: ' + l.caution }), h('p', { class: 'small muted', text: '확인일 ' + LAW.checked }), h('a', { href: l.url, target: '_blank', rel: 'noopener', text: l.url }));
+    return h('div', { class: 'law' }, h('b', { text: l.name + ' ' + l.article }), chip(l.status), h('p', { text: l.body }), h('p', { class: 'muted', text: '주의: ' + l.caution }), h('p', { class: 'small muted', text: '확인일 ' + (l.status === 'orig' ? '2026-12-14' : LAW.checked) }), h('a', { href: l.url, target: '_blank', rel: 'noopener', text: l.url }));
   }
   function renderLaw() {
     const box = $('lawBox'); box.textContent = '';
@@ -241,7 +265,9 @@
       const t = h('table', null, h('tr', null, h('th', { text: '구간' }), h('th', { class: 'n', text: '길이(m)' }), h('th', { text: '근거' })));
       r.segments.forEach((sg) => t.append(h('tr', null, h('td', { text: sg.name }), h('td', { class: 'n', text: f(sg.to - sg.from) }), h('td', { text: sg.basis }))));
       sec.append(t);
-      sec.append(kv([['콘', r.counts.cone === null ? '계산하지 않음(전면 차단)' : `${f(r.counts.cone)} EA (완화 ${r.counts.coneTaper}, 완충·작업 ${r.counts.coneWork}, 종결 ${r.counts.coneTerm})`], ['표지판', r.counts.sign === null ? '간격 미입력' : `${r.counts.sign} EA (${S.signGap} m 간격)`], ['작업보호차량·유도차량·신호수·야간 시설', '기준 확인 필요(계산하지 않음)']]));
+      sec.append(kv([['콘', r.counts.cone === null ? '계산하지 않음(전면 차단)' : `${f(r.counts.cone)} EA (완화 ${r.counts.coneTaper}, 완충·작업 ${r.counts.coneWork}, 종결 ${r.counts.coneTerm})`], ['주의표지', `${r.counts.sign} EA (완화구간 시점 전방 ${r.signPlan.list.map((x) => x.d + ' m').join(', ')}, ${r.signPlan.basis})`], ['규제표지', `${r.counts.reg} EA (${r.signPlan.reg.text})`],
+        ...(r.guard ? [['공사 구분', r.guard.type === 'short' ? '단시간 공사' : '이동 공사'], ['작업보호자동차', `${r.guard.protect} (${r.guard.basis})`], ['충돌 안전거리', `${r.guard.crash} m 이상 (${r.guard.crashBasis})`]] : []),
+        ['유도차량·신호수·야간 시설', '기준 확인 필요(계산하지 않음)']]));
       if (r.geom && r.items.length) { const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, 0, r.total, 700, 150); const fg2 = h('div', { class: 'fig' }); fg2.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 700, 200); sec.append(fg, fg2); }
       R.append(sec);
       const msgs = [...(r.notes || []), ...(r.assumptions || []), ...(r.missing || []).map((m) => '빠진 값: ' + m)];
@@ -249,7 +275,7 @@
     }
     const byId = Object.fromEntries(LAW.laws.map((l) => [l.id, l]));
     const lt = h('table', null, h('tr', null, h('th', { text: '근거' }), h('th', { text: '내용' }), h('th', { text: '상태' })));
-    rd.laws.map((i) => byId[i]).forEach((l) => lt.append(h('tr', null, h('td', { text: l.name + ' ' + l.article }), h('td', { text: l.body + ' (' + l.caution + ')' }), h('td', { text: (l.status === 'search' ? '검색본 확인' : '확인 필요') + ' · 확인일 ' + LAW.checked }))));
+    rd.laws.map((i) => byId[i]).forEach((l) => lt.append(h('tr', null, h('td', { text: l.name + ' ' + l.article }), h('td', { text: l.body + ' (' + l.caution + ')' }), h('td', { text: (STL[l.status] || '확인 필요') + ' · 확인일 ' + (l.status === 'orig' ? '2026-12-14' : LAW.checked) }))));
     R.append(h('div', { class: 'rsec' }, h('h3', { text: '근거 법령·지침' }), lt, h('p', { class: 'small', text: LAW.statusNote })));
     const ct = h('table', null, h('tr', null, h('th', { text: '구분' }), h('th', { text: '업체·기관' }), h('th', { text: '담당자' }), h('th', { text: '전화' }), h('th', { text: '메모' })));
     contacts.forEach((c) => ct.append(h('tr', null, h('td', { text: c.role }), h('td', { text: c.company }), h('td', { text: c.person }), h('td', { text: c.phone }), h('td', { text: c.memo }))));

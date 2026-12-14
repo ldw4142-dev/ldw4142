@@ -82,6 +82,7 @@
     const D = R[key];
     const d = h('details', { 'data-how': key, open: open ? true : false }, h('summary', { text: D.title }));
     d.append(h('div', { class: 'verdict', text: D.when }));
+    if (D.whenSrc && D.whenSrc.length) d.append(h('p', { class: 'small' }, chipSrc(D.whenSrc)));
     D.steps.forEach((s, i) => d.append(h('div', { class: 'stp' }, h('i', { text: i + 1 }),
       h('div', null, h('b', { text: s.t }), s.ok ? null : h('span', { class: 'chip todo', text: s.note || '확인 필요' }), h('p', { text: s.b }), s.src.length ? h('p', { class: 'small' }, chipSrc(s.src)) : null))));
     d.append(h('p', { class: 'small', text: D.time }));

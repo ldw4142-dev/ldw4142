@@ -28,7 +28,7 @@ assert.strictEqual(lv(E.judge({ ...base, weight: '', zone: 'control' }, R), 'fli
 assert.strictEqual(lv(E.judge({ ...base, alt: '' }, R), 'flight'), 'check');
 // 비행금지구역: 촬영도 별도 승인, 처벌 안내
 r = E.judge({ ...base, zone: 'nofly' }, R);
-assert.strictEqual(lv(r, 'shoot'), 'req'); assert(r.notes.some((n) => n.includes('1000만원')));
+assert.strictEqual(lv(r, 'shoot'), 'req'); assert(r.notes.some((n) => n.includes('1천만원')));
 // 촬영 안 함
 assert.strictEqual(lv(E.judge({ ...base, shoot: false }, R), 'shoot'), 'na');
 // 야간·육안 밖 → 특별비행승인

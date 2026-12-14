@@ -23,14 +23,17 @@ with sync_playwright() as p:
     # 기본값(일반국도·지방부·60km/h·편도2차로·1차로 차단·작업구간 100 m)
     assert "500" in txt("#resBox") and "85" in txt("#resBox"), txt("#resBox")
     assert "15 EA" in txt("#resBox"), txt("#resBox")
-    assert "간격 입력" in txt("#resBox")          # 표지판 간격은 값을 만들지 않음
+    assert "4 EA" in txt("#resBox") and "500 m, 350 m, 200 m, 50 m" in txt("#resBox")   # 표 3.3 자동, 지침 그림 3.3 방식
     assert "확인 필요" in txt("#resBox")
-    pg.fill('[data-k="signGap"]', "100"); assert "6 EA" in txt("#resBox")
+    pg.fill('[data-k="signGap"]', "100"); assert "표 3.3 값은 150" in txt("#resBox")
+    pg.fill('[data-k="signGap"]', "")
+    pg.click('#typeSeg button:has-text("단시간")'); assert "작업보호자동차만 배치" not in txt("#resBox") and "1대 이상" in txt("#resBox") and "30 m 이상" in txt("#resBox"), txt("#resBox")
+    pg.click('#typeSeg button:has-text("고정")')
     # 고속도로 선택 → 주의구간 1,500
     pg.click('#roadSeg button:has-text("고속도로")'); assert "1,500" in txt("#resBox"), txt("#resBox")
     assert "한국도로공사" in txt("#lawBox")
     # 법령 칸: 상태 표시와 확인일
-    assert "검색본 확인" in txt("#lawBox") and "확인 필요" in txt("#lawBox") and "2026-12-09" in txt("#lawBox")
+    assert "원문 대조" in txt("#lawBox") and "검색본 확인" in txt("#lawBox") and "확인 필요" in txt("#lawBox") and "2026-12-09" in txt("#lawBox")
     pg.click('#roadSeg button:has-text("시군도")'); assert pg.input_value('[data-k="area"]') == "urban"
     # 2차로 차단은 편도 1차로에서 거부
     pg.fill('[data-k="lanes"]', "1"); pg.click('#closureSeg button:has-text("2차로")')

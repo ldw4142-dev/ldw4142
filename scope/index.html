@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>과업 범위 · 수량 확인</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.it{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0;font-size:13.5px}
+.it select{min-width:84px}.it .why{grid-column:1/-1}.it .why input{width:100%}
+.grp{font-weight:600;margin:12px 0 2px;font-size:13px;color:var(--pri)}
+table.out{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}table.out th,table.out td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+table.out th{background:var(--soft)}.cite{font-size:12px;color:var(--mut);margin:2px 0 6px}
+@media print{header .back,.row,#sBasic,#sOpt,#sExtra{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>과업 범위 · 수량 확인</h1>
+  <div class="sub">세부지침 기본과업·선택과업으로 사전검토 보고서 과업 범위표 만들기 (시험판)</div>
+</header>
+<main>
+  <section id="sHead">
+    <div class="fields">
+      <label>과업 종류 <select data-k="kind" id="kindSel"></select></label>
+      <label>시설물명 <input data-k="facility" placeholder="예: ○○교"></label>
+    </div>
+    <p class="muted small" id="note"></p>
+  </section>
+  <div class="two">
+  <div class="colL">
+  <section class="sec-o1" id="sBasic">
+    <h2>① 기본과업: 금회 과업 내용</h2>
+    <p class="cite" id="basicCite"></p>
+    <div id="basicBox"></div>
+  </section>
+  <section class="sec-o3" id="sOpt">
+    <h2>② 선택과업: 실시할 것만 체크</h2>
+    <p class="cite" id="optCite"></p>
+    <div id="optBox"></div>
+  </section>
+  <section class="sec-o5" id="sExtra">
+    <h2>③ 지침에 없는 추가 과업</h2>
+    <p class="muted small">관리주체가 요구했거나 현장 사정으로 더하는 과업입니다. 사유를 꼭 적으세요.</p>
+    <div class="fields"><label>과업항목 <input id="xG" placeholder="예: 현장조사 및 시험"></label><label>과업 내용 <input id="xT"></label><label>사유 <input id="xWhy"></label></div>
+    <div class="row"><button class="ghost" id="xAdd" type="button">추가</button></div>
+    <div id="extraBox"></div>
+  </section>
+  </div>
+  <div class="colR">
+  <section class="sec-o2" id="sOut">
+    <h2>과업 범위표</h2>
+    <p class="cite" id="formCite"></p>
+    <div id="warnBox"></div>
+    <div id="outBox"></div>
+    <div class="row"><button class="primary" id="copy" type="button">표 복사 (한글·엑셀에 붙여넣기)</button><button class="ghost" id="csv" type="button">CSV 받기</button><button class="ghost" id="print" type="button">인쇄</button><button class="danger" id="reset" type="button">이 종류 초기화</button></div>
+    <p class="muted small" id="msg"></p>
+  </section>
+  <section class="sec-o4" id="sQty">
+    <h2>재료시험 기준수량</h2>
+    <p class="cite" id="qtyCite"></p>
+    <div class="row"><a class="primary" id="qtyLink" href="../nde/">비파괴 수량산출 열기</a></div>
+  </section>
+  </div>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

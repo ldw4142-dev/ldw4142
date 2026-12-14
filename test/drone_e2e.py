@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.select_option("#zoneSel", "free"); pg.fill('[data-k="alt"]', "80"); pg.fill('[data-r="maxTakeoff"]', "2")
     assert pg.locator('#resBox [data-key="flight"] .chip.ok').count() == 1, t("#resBox")
     pg.select_option("#zoneSel", "control"); assert pg.locator('#resBox [data-key="flight"] .chip.req').count() == 1
-    pg.select_option("#zoneSel", "nofly"); assert "1000만원" in t("#resBox") and pg.locator('#resBox [data-key="shoot"] .chip.req').count() == 1
+    pg.select_option("#zoneSel", "nofly"); assert "1천만원" in t("#resBox") and pg.locator('#resBox [data-key="shoot"] .chip.req').count() == 1
     pg.select_option("#zoneSel", "free"); pg.check('[data-k="night"]'); assert pg.locator('#resBox [data-key="special"] .chip.req').count() == 1
     pg.uncheck('[data-k="night"]')
     # 신청 방법 버튼: 비행승인 방법이 펼쳐지고 단계·근거 링크가 나옴
