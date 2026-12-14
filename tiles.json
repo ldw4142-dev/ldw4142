@@ -28,9 +28,9 @@
       },
       {
        "title": "전차 손상 대장 준비",
-       "desc": "전차보고서에서 손상 읽기",
+       "desc": "PC 전차대장만들기.bat (내 자동화 도구)",
        "icon": "doc",
-       "status": "soon"
+       "status": "ok"
       }
      ]
     },
@@ -184,9 +184,9 @@
       },
       {
        "title": "외관조사망도 합본",
-       "desc": "여러 장 PDF를 하나로",
+       "desc": "PC merge_drawings.py (내 자동화 도구)",
        "icon": "doc",
-       "status": "soon"
+       "status": "beta"
       },
       {
        "title": "부재별 상태평가 · 보고서",
