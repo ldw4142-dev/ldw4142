@@ -131,7 +131,7 @@
     if (!cur.when) cur.when = L.dateText(new Date());
     const rec = { ...formRecord(), 조사일시: cur.when, photo: cur.photo || null };
     delete rec.hasPhoto;
-    if (cur.id) rec.id = cur.id; else delete rec.id;
+    if (cur.id) { rec.id = cur.id; const old = records.find((x) => x.id === cur.id); if (old && old.도형) { rec.도면 = old.도면; rec.도형 = old.도형; } } else delete rec.id; // 도면 조사(12번)에서 그린 자리 유지
     if (cur._exportedAt) rec.exportedAt = null;
     const id = await recPut(rec);
     records = await recAll();
