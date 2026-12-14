@@ -22,21 +22,41 @@
   if (qs.get('job')) S.job = qs.get('job');
   if (S.job && !jobs.some((j) => j.id === S.job)) S.job = '';
   const job = () => jobs.find((j) => j.id === S.job);
-  const facOf = (j) => String(j.facilities || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).join(', ');
+  // 과업 시설물 줄(한 줄에 하나). 보고서는 시설물마다 따로 챙기므로 기본은 오늘 갈 시설물, 없으면 첫 줄
+  const facLines = (j) => String((j && j.facilities) || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const facOf = (j) => { const L = facLines(j); return L.indexOf(j.siteFac) >= 0 ? j.siteFac : (L[0] || ''); };
+  const shortName = (f) => String(f || '').split('(')[0].trim();
   if (job() && R.kinds[job().kind]) S.kind = job().kind;
-  if (qs.get('job') && job() && facOf(job())) S.facility = facOf(job());
+  if (qs.get('job') && job() && facOf(job())) S.repFac = S.facility = facOf(job());
   if (!R.kinds[S.kind]) S.kind = 'precise-check';
   try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.facility && st.facility) S.facility = st.facility; } catch (e) { /* 없음 */ }
   // 기록은 과업별(과업을 고른 경우) 또는 보고서 종류별로 따로 둠
-  const bucket = () => (S.job ? S.job + ':' + S.kind : S.kind);
-  const cur = () => (S.by[bucket()] = S.by[bucket()] || { toc: {}, src: {} });
+  // 시설물이 여럿인 과업은 시설물마다 따로(예전 과업 기록이 있으면 그걸 복사해 시작)
+  const multi = () => !!(S.job && job() && facLines(job()).length > 1);
+  const bucket = () => (S.job ? S.job + ':' + S.kind + (multi() && S.repFac ? ':' + shortName(S.repFac) : '') : S.kind);
+  const cur = () => {
+    const b = bucket(); if (!S.by[b]) { const old = multi() ? S.by[S.job + ':' + S.kind] : null; S.by[b] = old ? JSON.parse(JSON.stringify(old)) : { toc: {}, src: {} }; }
+    return S.by[b];
+  };
   const opt = () => ({ class3: !!S.class3 });
   const save = () => store.set(KEY, S);
 
   $('jobSel').append(h('option', { value: '', text: '고르지 않음 (종류별 기록)' }));
   jobs.forEach((j) => $('jobSel').append(h('option', { value: j.id, text: (j.name || '이름 없는 과업') })));
   $('jobSel').value = S.job || '';
-  $('jobSel').onchange = () => { S.job = $('jobSel').value; const j = job(); if (j) { if (R.kinds[j.kind]) S.kind = j.kind; if (facOf(j)) S.facility = facOf(j); } syncFields(); save(); renderAll(); };
+  $('jobSel').onchange = () => { S.job = $('jobSel').value; const j = job(); if (j) { if (R.kinds[j.kind]) S.kind = j.kind; if (facOf(j)) S.repFac = S.facility = facOf(j); } syncFields(); facPick(); scopeLink(); save(); renderAll(); };
+  // 시설물이 여럿이면 보고서를 만들 시설물을 고름
+  function facPick() {
+    const box = $('facPick'); box.textContent = ''; box.hidden = !multi(); if (!multi()) return;
+    const sel = h('select', { 'aria-label': '보고서를 만들 시설물' });
+    facLines(job()).forEach((f) => sel.append(h('option', { value: f, text: f })));
+    if (facLines(job()).indexOf(S.repFac) < 0) S.repFac = facLines(job()).indexOf(S.facility) >= 0 ? S.facility : facOf(job());
+    sel.value = S.repFac;
+    sel.onchange = () => { S.repFac = S.facility = sel.value; syncFields(); save(); renderAll(); };
+    box.append(h('label', null, '보고서를 만들 시설물 (시설물마다 따로 체크)', sel));
+  }
+  function scopeLink() { const a = $('scopeLink'); if (a) a.href = '../scope/' + (S.job ? '?job=' + encodeURIComponent(S.job) : ''); }
+  facPick(); scopeLink();
   Object.entries(R.kinds).forEach(([k, v]) => $('kindSel').append(h('option', { value: k, text: v.label })));
   function syncFields() { document.querySelectorAll('[data-k]').forEach((el) => { el.value = S[el.dataset.k] ?? ''; }); }
   document.querySelectorAll('[data-k]').forEach((el) => {
@@ -97,7 +117,7 @@
     $('srcList').textContent = ''; Object.values(R.sources).forEach((s) => $('srcList').append(h('li', { text: s.name + ' (' + s.ed + ') · ' + s.file })));
   }
   function renderAll() { renderSide(); renderToc(); renderSrc(); count(); save(); }
-  const title = () => (S.facility || (job() && job().name) || '시설물');
+  const title = () => (shortName(S.facility) || (job() && job().name) || '시설물');
   const dl = (blob, name) => { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
   $('copyToc').onclick = async () => { try { await navigator.clipboard.writeText(E.tocText(R, S.kind, cur(), opt())); $('msg').textContent = '목차를 복사했습니다. 한글·엑셀에 붙여넣으세요.'; } catch (e) { $('msg').textContent = '복사가 막혀 있습니다. CSV를 쓰세요.'; } };
   $('csv').onclick = () => dl(new Blob([E.csv(R, S.kind, cur(), opt())], { type: 'text/csv' }), title() + '_' + R.kinds[S.kind].label + '_원본자료.csv');
