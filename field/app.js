@@ -201,7 +201,7 @@
         const j = JSON.parse(await f.text());
         if (!j.시설물 || typeof j.시설물 !== 'object') throw new Error('"시설물" 항목이 없습니다');
         cfg = j; await kvSet('cfg', j); await kvSet('cfgName', f.name + ' (' + L.dateText(new Date()).slice(0, 10) + ')');
-        renderFac(); cur = blank(); await newNo(); renderForm(); renderSettings();
+        cfgName = await kvGet('cfgName'); renderFac(); cur = blank(); await newNo(); renderForm(); renderSettings(); jobNote();
       } catch (err) { alert('목록 파일을 읽지 못했습니다: ' + err.message); }
       e.target.value = '';
     });
@@ -210,14 +210,40 @@
     if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.zip', { type: 'application/zip' })] })) $('share').hidden = false;
   }
 
+  /* ---------- 오늘 과업과 맞추기 ---------- */
+  // 과업 시설물 이름(괄호 앞)과 목록 이름(괄호 앞)이 같으면 같은 시설물로 봄
+  const base = (n) => String(n || '').split('(')[0].trim();
+  function jobNote() {
+    const W = window.WBSITE; const box = $('jobnote'); if (!W || !box) return;
+    const P = W.pickJob(location.search); const j = P.job; if (!j) { box.hidden = true; return; }
+    const names = Object.keys(cfg.시설물 || {}); const have = new Set(names.map(base));
+    const miss = W.facNames(j).filter((n) => !have.has(n));
+    const src = cfgName ? '불러온 파일(' + cfgName + ')' : '예시 목록';
+    box.innerHTML = `<a href="../job/?id=${encodeURIComponent(j.id)}">${esc((j.id === activeId() ? '오늘 과업: ' : '과업: ') + (j.name || '이름 없는 과업'))} →</a>`
+      + (miss.length ? `<div class="w">이 과업 시설물 중 ${esc(miss.join(', '))}이(가) 아래 목록에 없습니다. 지금 목록은 ${esc(src)}입니다. 그대로 저장하면 다른 시설물로 기록됩니다. 설정 → 목록 파일 불러오기에서 이 과업의 가져오기설정.json을 넣어 주세요.</div>` : '');
+    box.hidden = false;
+  }
+  // 오늘 갈 시설물이 목록에 있으면 그 시설물로 시작
+  function todayFacility() {
+    const W = window.WBSITE; if (!W) return '';
+    const want = base(W.site().facility); if (!want) return '';
+    return Object.keys(cfg.시설물 || {}).find((n) => base(n) === want) || '';
+  }
+  let cfgName = '';
+  const activeId = () => { try { return (JSON.parse(localStorage.getItem('jobs.v1')) || {}).active || ''; } catch (e) { return ''; } };
+
   /* ---------- 시작 ---------- */
   async function init() {
     $('ver').textContent = VER;
     bind();
     const saved = await kvGet('cfg');
     if (saved) cfg = saved; else { try { cfg = await (await fetch('config.sample.json')).json(); } catch (e) { /* 기본값 유지 */ } }
+    cfgName = (await kvGet('cfgName')) || '';
+    // 오늘 갈 시설물이 바뀐 때만 그쪽으로 맞춤(현장에서 직접 바꾼 시설물은 다시 열어도 유지)
+    const tf = todayFacility(); const seen = await kvGet('todaySeen');
+    if (tf && tf !== seen) { await kvSet('todaySeen', tf); await kvSet('facility', tf); }
     facility = (await kvGet('facility')) || ''; overlayOn = (await kvGet('overlay')) !== false;
-    records = await recAll(); renderFac(); await newNo(); renderForm(); renderList();
+    records = await recAll(); renderFac(); await newNo(); renderForm(); renderList(); jobNote();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   }

@@ -26,8 +26,10 @@
   const facLines = (j) => String((j && j.facilities) || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const facOf = (j) => { const L = facLines(j); return L.indexOf(j.siteFac) >= 0 ? j.siteFac : (L[0] || ''); };
   const shortName = (f) => String(f || '').split('(')[0].trim();
+  // 시설물 줄에 '3종'이 적혀 있으면 제3종 체크를 맞춤('1종'·'2종'이면 해제, 종별이 없으면 그대로)
+  const cls3 = (f) => { f = String(f || ''); if (/3\s*종/.test(f)) S.class3 = true; else if (/[12]\s*종/.test(f)) S.class3 = false; };
   if (job() && R.kinds[job().kind]) S.kind = job().kind;
-  if (qs.get('job') && job() && facOf(job())) S.repFac = S.facility = facOf(job());
+  if (qs.get('job') && job() && facOf(job())) { S.repFac = S.facility = facOf(job()); cls3(S.repFac); }
   if (!R.kinds[S.kind]) S.kind = 'precise-check';
   try { const st = JSON.parse(localStorage.getItem('site.v1')) || {}; if (!S.facility && st.facility) S.facility = st.facility; } catch (e) { /* 없음 */ }
   // 기록은 과업별(과업을 고른 경우) 또는 보고서 종류별로 따로 둠
@@ -44,7 +46,7 @@
   $('jobSel').append(h('option', { value: '', text: '고르지 않음 (종류별 기록)' }));
   jobs.forEach((j) => $('jobSel').append(h('option', { value: j.id, text: (j.name || '이름 없는 과업') })));
   $('jobSel').value = S.job || '';
-  $('jobSel').onchange = () => { S.job = $('jobSel').value; const j = job(); if (j) { if (R.kinds[j.kind]) S.kind = j.kind; if (facOf(j)) S.repFac = S.facility = facOf(j); } syncFields(); facPick(); scopeLink(); save(); renderAll(); };
+  $('jobSel').onchange = () => { S.job = $('jobSel').value; const j = job(); if (j) { if (R.kinds[j.kind]) S.kind = j.kind; if (facOf(j)) { S.repFac = S.facility = facOf(j); cls3(S.repFac); } } $('class3').checked = !!S.class3; syncFields(); facPick(); scopeLink(); save(); renderAll(); };
   // 시설물이 여럿이면 보고서를 만들 시설물을 고름
   function facPick() {
     const box = $('facPick'); box.textContent = ''; box.hidden = !multi(); if (!multi()) return;
@@ -52,7 +54,7 @@
     facLines(job()).forEach((f) => sel.append(h('option', { value: f, text: f })));
     if (facLines(job()).indexOf(S.repFac) < 0) S.repFac = facLines(job()).indexOf(S.facility) >= 0 ? S.facility : facOf(job());
     sel.value = S.repFac;
-    sel.onchange = () => { S.repFac = S.facility = sel.value; syncFields(); save(); renderAll(); };
+    sel.onchange = () => { S.repFac = S.facility = sel.value; cls3(S.repFac); $('class3').checked = !!S.class3; syncFields(); save(); renderAll(); };
     box.append(h('label', null, '보고서를 만들 시설물 (시설물마다 따로 체크)', sel));
   }
   function scopeLink() { const a = $('scopeLink'); if (a) a.href = '../scope/' + (S.job ? '?job=' + encodeURIComponent(S.job) : ''); }
