@@ -8,6 +8,9 @@
   const grid = document.getElementById('grid');
   const section = (title, more) => { const s = el('section', 'grp wide'); const h = el('div', 'gh'); h.append(el('h2', '', title)); if (more) { const a = el('a', 'more', more[0]); a.href = more[1]; h.append(a); } s.append(h); return s; };
 
+  // 첫 화면 맨 위: 시설물 카드 목록(시안 E1). 진행 중 과업 칸을 대신합니다.
+  if (window.FACS) { const fb = el('section', 'grp wide facs'); fb.id = 'facs'; grid.append(fb); window.FACS.mount(fb, J, cfg); }
+
   // 0) 작업 흐름 6단계: 오늘 과업의 자료가 어디까지 찼는지 한눈에(앞 단계 자료는 다음 단계로 자동으로 넘어감)
   const dbf = J.load(); const actf = dbf.jobs.find((x) => x.id === dbf.active) || null;
   const flow = section('작업 흐름' + (actf ? ' · ' + (actf.name || '이름 없는 과업') : ''), actf ? ['과업 바꾸기', 'job/'] : ['과업 만들기', 'job/?new=1']);
@@ -78,23 +81,6 @@
   });
   if (A.note) s0.append(el('p', 'muted', A.note));
   grid.append(s0);
-
-  // 2) 진행 중 과업
-  const s1 = section('진행 중 과업', ['전체 보기 · 백업', 'job/']);
-  const jrow = el('div', 'jobrow');
-  const list = J.sorted(db, cfg.stages).filter((j) => J.progress(j, cfg.stages).pct < 100).slice(0, 6);
-  list.forEach((j) => {
-    const pr = J.progress(j, cfg.stages); const n = J.dday(j.due);
-    const c = el('a', 'tile job'); c.href = 'job/?id=' + j.id;
-    const top = el('div', 'ttop'); top.append(el('span', 'kind k-' + j.kind, (cfg.kinds || {})[j.kind] || ''), el('h3', '', j.name || '이름 없는 과업'));
-    if (n !== null) top.append(el('span', 'dd' + (n < 0 ? ' late' : n <= 7 ? ' near' : ''), J.ddayText(n)));
-    c.append(top);
-    const bar = el('div', 'bar'); const f = el('i'); f.style.width = pr.pct + '%'; bar.append(f); c.append(bar);
-    c.append(el('p', '', pr.next ? `${pr.stage.title} · 다음: ${pr.next.t}` : '공정 완료'));
-    jrow.append(c);
-  });
-  const add = el('a', 'tile empty'); add.href = 'job/?new=1'; add.textContent = list.length ? '+ 새 과업' : '+ 첫 과업 등록 (발주처 · 시설물 · 납품기한)'; jrow.append(add);
-  s1.append(jrow); grid.append(s1);
 
   // 3) 우리 도구(33개 밖): 도로차단·드론·GPS 등과 업무별 기준
   const s2 = section('우리 도구 · 업무별 기준');

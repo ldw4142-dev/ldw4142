@@ -166,3 +166,38 @@ a.srow2:hover{border-color:var(--pri)}a.srow2:active{background:#eef3fa}
 @media(min-width:900px){.flow6 li:not(:last-child) a.f6::after{content:"›";position:absolute;right:-8px;top:36px;color:var(--mut);font-size:18px}}
 .hidesoon{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.hidesoon input{width:auto;min-height:auto}
 .nosoon .scr li.soon{display:none}
+/* 첫 화면 시설물 카드 목록(시안 E1) */
+.facs{gap:14px}
+.fhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.ftitle{flex:1 1 220px;display:flex;flex-direction:column}.ftitle h2{margin:0;font-size:24px;line-height:1.3;letter-spacing:-.01em}.fcount{font-size:13px;color:var(--mut)}
+.facts{display:flex;gap:8px;flex-wrap:wrap}
+.fbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+.fbtn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.fbtn:disabled{opacity:.45;cursor:not-allowed}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fq{flex:1 1 240px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 12px;font:inherit;color:var(--ink)}
+.fchips,.fkinds{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px}
+.fchip.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.fsort{min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font:inherit;color:var(--ink)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.fcard{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;color:inherit;text-decoration:none;font:inherit;text-align:left}
+a.fcard:hover{border-color:var(--pri)}a.fcard:active{background:#eef3fa}
+.fcard.empty{border:1.5px dashed var(--line);background:transparent;align-items:center;justify-content:center;min-height:120px;color:#6b7585;font-weight:700}
+.fctop{display:flex;align-items:center;gap:10px}
+.fico{width:40px;height:40px;flex:none;border-radius:8px;background:var(--soft);color:var(--pri);display:grid;place-items:center}
+.fkind{font-size:13px;color:var(--mut)}
+.fgrade{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:var(--bg);border-radius:999px;padding:2px 10px}.fgrade i{width:10px;height:10px;border-radius:50%}
+.fname{font-size:18px;line-height:1.35}
+.fjob,.fnext,.flegal{font-size:13px;color:var(--mut)}.fjob{color:var(--ink)}
+.fseg{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}.fseg i{height:6px;border-radius:3px;background:#e3e8ec}.fseg i.d{background:var(--soft)}.fseg i.c{background:var(--pri)}
+.fdue{font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fdue .dd{font:500 12px "IBM Plex Mono",monospace;padding:1px 8px;border-radius:999px;background:var(--bg)}.fdue .dd.near{background:#fdebd9;color:#8a3c06}.fdue .dd.late{background:#f7dcda;color:#8c1d16}
+.ffoot{display:flex;gap:8px;align-items:center;border-top:1px solid #e8ecf0;padding-top:8px;margin-top:auto;font-size:13px;color:var(--mut)}.fopen{margin-left:auto;color:var(--pri);font-weight:700}
+.fdlg{border:0;border-radius:14px;padding:0;width:min(520px,calc(100vw - 24px));color:var(--ink)}.fdlg::backdrop{background:rgba(24,34,45,.45)}
+.fdlg form{display:flex;flex-direction:column;gap:10px;padding:20px}.fdlg h2{margin:0 0 4px;font-size:20px}
+.flbl{font-size:13px;color:var(--mut);font-weight:500;display:flex;flex-direction:column;gap:4px}
+.flbl input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;color:var(--ink)}
+.ftypes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ftype{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:76px;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:700}
+.ftype.on{border:2px solid var(--pri);background:var(--soft);color:var(--pri)}
+.frow{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
