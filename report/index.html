@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>보고서 구성 · 원본 자료</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.it{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;border-bottom:1px solid var(--line);padding:7px 0;font-size:13.5px}
+.it input[type=checkbox]{width:20px;height:20px;min-height:0;margin-top:3px}
+.it .memo{grid-column:2}.it .memo input{min-height:36px;padding:5px 8px;font-size:13px}
+.it .fd{font-size:11.5px;color:var(--mut)}
+.grp{font-weight:600;margin:14px 0 2px;font-size:13px;color:var(--pri)}
+.cite{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:4px 0 8px}.bar>i{display:block;height:100%;background:var(--pri)}
+ul.plain{margin:4px 0;padding-left:18px;font-size:13px}ul.plain li{margin:3px 0}
+table.out{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}table.out th,table.out td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}table.out th{background:var(--soft)}
+@media print{header .back,.row,#sHead .fields,.memo input{display:none}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../">← 작업대</a>
+  <h1>보고서 구성 · 원본 자료</h1>
+  <div class="sub">세부지침 목차대로 보고서 항목과 원본 자료를 챙기고 e-보고서 폴더 틀을 만듭니다 (시험판)</div>
+</header>
+<main>
+  <section id="sHead">
+    <div class="fields">
+      <label>과업 <select id="jobSel"></select></label>
+      <label>보고서 종류 <select data-k="kind" id="kindSel"></select></label>
+      <label>시설물명 <input data-k="facility" placeholder="예: ○○교"></label>
+    </div>
+    <label class="ck" id="c3wrap"><input type="checkbox" id="class3"> 제3종시설물 (정기안전점검)</label>
+    <p class="verdict" id="how"></p>
+    <p class="muted small" id="note"></p>
+  </section>
+  <div class="two">
+  <div class="colL">
+  <section class="sec-o1" id="sToc">
+    <h2>① 보고서 목차 (작성하면 체크)</h2>
+    <div class="bar"><i id="tocBar"></i></div><p class="muted small" id="tocCnt"></p>
+    <div id="tocBox"></div>
+    <div class="row"><button class="primary" id="copyToc" type="button">목차 복사 (한글·엑셀)</button></div>
+  </section>
+  <section class="sec-o3" id="sSrc">
+    <h2>② 원본 자료 (확보하면 체크, 파일명·위치 메모)</h2>
+    <div class="bar"><i id="srcBar"></i></div><p class="muted small" id="srcCnt"></p>
+    <div id="srcBox"></div>
+    <div class="row"><button class="primary" id="zip" type="button">e-보고서 폴더 틀 받기 (zip)</button><button class="ghost" id="csv" type="button">자료 목록 CSV</button><button class="ghost" id="print" type="button">인쇄</button><button class="danger" id="reset" type="button">이 보고서 체크 초기화</button></div>
+    <p class="muted small" id="msg"></p>
+  </section>
+  </div>
+  <div class="colR">
+  <section class="sec-o2" id="sMust">
+    <h2>결과표에 꼭 쓸 것</h2>
+    <div id="mustBox"></div>
+  </section>
+  <section class="sec-o4" id="sForms">
+    <h2>쓸 서식 (지침 부록)</h2>
+    <div id="formBox"></div>
+  </section>
+  <section class="sec-o5" id="sFolders">
+    <h2>전자문서(e-보고서) 폴더 5개</h2>
+    <p class="cite" id="folderCite"></p>
+    <div id="folderBox"></div>
+    <h3>공통 규칙</h3>
+    <ul class="plain" id="ruleBox"></ul>
+    <p class="small">수행하지 못했거나 바꾼 과업은 사유를 적어야 합니다. <a href="../scope/">과업·수량 확인</a>에서 축소·추가 사유를 정리합니다.</p>
+  </section>
+  <section class="sec-o6" id="sSrcList">
+    <h2>출처</h2>
+    <ul class="plain" id="srcList"></ul>
+  </section>
+  </div>
+  </div>
+</main>
+<script src="../lib/zip.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

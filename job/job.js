@@ -66,7 +66,7 @@
       lab.append(cb, tx);
       if (bag[it.id] && typeof bag[it.id] === 'string') lab.append(el('small', '', bag[it.id].slice(5).replace('-', '/')));
       li.append(lab);
-      if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href; li.append(a); }
+      if (it.href) { const a = el('a', 'open', '열기'); a.href = '../' + it.href.replace('{job}', encodeURIComponent(j.id)); li.append(a); }
       ul.append(li);
     });
     c.append(ul); if (note) c.append(el('p', 'note', note));

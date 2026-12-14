@@ -10,6 +10,7 @@
 - `roadblock/` — ③ 도로차단계획 (규칙은 `roadblock/rules/*.json`)
 - `drone/` — ④ 드론 촬영 (비행 전 판정·신청 방법·일정, 규칙은 `drone/rules/drone.json`)
 - `gps/` — ⑤ GPS 측량 (옹벽 측점 가이드·계획표·기록표, 규칙은 `gps/rules/gps.json`)
+- `report/` — 보고서 구성·원본 자료(종류별 목차·원본 자료·e-보고서 폴더 틀, 규칙은 `report/rules/report.json`: 세부지침 공통편 7.1~7.3·부록 3·5, 성능평가 편 공통편 7.1~7.3·부록 4)
 - `scope/` — 과업·수량 확인(세부지침 공통편 3.8.2·3.8.3 기본·선택과업 대비표, 규칙은 `scope/rules/scope.json`)
 - `job/`, `jobs.js` — 과업 관리(공정 6단계 체크·현장 준비물·검수·차기 점검 시기·백업). 단계·준비물·검수·주기는 `tiles.json`의 stages, kit, review, cycles에서 고칩니다.
 - `updates/` — 업데이트 기록 전체(홈에는 최근 3개만)
