@@ -93,6 +93,7 @@
   }
   function renderHow() { const b = $('howBox'); b.textContent = ''; b.append(howPanel('howFlight', false), howPanel('howShoot', false)); }
   $('howBtn').addEventListener('click', () => {
+    if (window.DroneTabs) DroneTabs.show(2, false);
     const d = document.querySelector('[data-how="howFlight"]'); d.open = true;
     $('sHow').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -163,10 +164,24 @@
       h('p', { class: 'small muted', text: s.date }), h('a', { href: s.url, target: '_blank', rel: 'noopener', text: s.url }))));
   }
 
+  // ---- 맨 위 상태 띠(탭 어디서나 보임) ----
+  function renderStatus(r) {
+    const T = window.DroneTabs; if (!T) return;
+    const tone = (lv) => (lv === 'req' || lv === 'check' ? 'warn' : lv === 'ok' || lv === 'na' ? 'ok' : '');
+    const it = (k) => r.items.find((x) => x.key === k);
+    const f = it('flight'), sh = it('shoot');
+    T.status('stFlight', f ? LEVEL[f.level] : '-', f && f.level === 'req' ? '판정 ② 참고' : '', f ? tone(f.level) : '');
+    T.status('stShoot', sh ? LEVEL[sh.level] : '-', '', sh ? (sh.level === 'rec' ? 'warn' : tone(sh.level)) : '');
+    const on = lastSc ? lastSc.rows.filter((x) => x.on && x.date).sort((a, b) => (a.date < b.date ? -1 : 1)) : [];
+    if (on.length) T.status('stDue', on[0].date, on[0].label, 'warn'); else T.status('stDue', '현장일 입력 전', '', '');
+    const rd = $('rigSum'); if (rd) rd.textContent = RG.model || RG.pilot ? `저장된 값: ${[RG.model, RG.pilot].filter(Boolean).join(' · ')} (펼쳐서 고치기)` : '입력 칸 펼치기 (아직 비어 있음)';
+  }
+
   function render() {
     const r = E.judge({ weight: RG.maxTakeoff, alt: S.alt, zone: S.zone, night: S.night, shoot: S.shoot, business: RG.business }, R);
-    renderResult(r); renderSchedule(r); renderValues();
+    renderResult(r); renderSchedule(r); renderValues(); renderStatus(r);
   }
+  { const rd = $('rigDet'); if (rd) rd.open = !RG.model && !RG.pilot && !RG.applicant; }
   renderHow(); renderChecklist(); renderSources(); render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -84,6 +84,7 @@
         h('p', { class: 'small muted', text: '이착륙·바람·재촬영 시간은 들어 있지 않습니다. 넣은 값 기준 계산입니다.' })));
     }
     if (r.need.length) box.append(h('div', { class: 'verdict', text: '계산하려면 입력하세요: ' + [...new Set(r.need)].join(', ') }));
+    if (window.DroneTabs) DroneTabs.status('stPlan', r.total !== null ? r.total + '장' + (r.batteries !== null ? ` · 배터리 ${r.batteries}개` : '') : '계산 전', r.total !== null ? '촬영 계획 탭 값 기준' : '촬영 계획 탭에서 입력', '');
   }
 
   // ---- 사진 이름 ----

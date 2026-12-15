@@ -10,7 +10,7 @@
 <header>
   <a class="back" href="../">← 작업대</a>
   <h1>드론 촬영</h1>
-  <div class="sub">비행승인·항공촬영 신청 판정, 신청 방법, 일정, 촬영 계획(사진 수·배터리), 사진 이름 붙이기</div>
+  <div class="sub">현장 전 확인 → 신청 → 촬영 계획 → 촬영 후, 순서대로 탭을 넘기며 씁니다</div>
 </header>
 <main>
   <section id="sHead">
@@ -21,70 +21,127 @@
     <div class="row"><button class="ghost" id="resetBtn" type="button">입력 지우기</button></div>
   </section>
 
-  <div class="two">
-  <div class="colL">
-  <section id="sCond" class="sec-o1">
-    <h2>① 현장·비행 조건</h2>
-    <div class="fields">
-      <label>현장일 <input type="date" data-k="date"></label>
-      <label>시작 <input type="time" data-k="t1"></label>
-      <label>종료 <input type="time" data-k="t2"></label>
-    </div>
-    <div class="fields">
-      <label>위도 <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
-      <label>경도 <input data-k="lon" inputmode="decimal" placeholder="126.9780"></label>
-    </div>
-    <label>비행 장소 주소 <input data-k="addr" placeholder="예: ○○시 ○○읍 ○○리 (교량 위치)"></label>
-    <div class="row"><button class="ghost" id="gpsBtn" type="button">현재 위치로 채우기</button><span class="muted small" id="gpsMsg"></span></div>
-    <div class="fields">
-      <label>최대 비행고도 (m) <input data-k="alt" inputmode="decimal" placeholder="예: 80"></label>
-      <label>공역 (지도로 확인한 결과)
-        <select data-k="zone" id="zoneSel"></select>
-      </label>
-    </div>
-    <label class="ck"><input type="checkbox" data-k="night">야간 비행 또는 육안 밖 비행</label>
-    <label class="ck"><input type="checkbox" data-k="shoot">촬영 목적 (사진·영상)</label>
-    <label>비행 목적 <input data-k="purpose" placeholder="예: 교량 시설물 안전점검"></label>
-    <div class="btnrow">
-      <a class="btn" id="mapLink" target="_blank" rel="noopener">드론원스톱에서 공역 확인</a>
-    </div>
-    <p class="muted small">공역은 드론원스톱의 ‘지도로 확인하기’에서 위 좌표로 확인한 결과를 고르세요. 이 화면은 공역을 대신 판정하지 않습니다.</p>
-  </section>
+  <div class="stbar" id="stBar" aria-live="polite">
+    <div class="st" id="stFlight"><span>비행승인</span><b>-</b><i></i></div>
+    <div class="st" id="stShoot"><span>항공촬영 신청</span><b>-</b><i></i></div>
+    <div class="st" id="stDue"><span>신청 마감</span><b>-</b><i></i></div>
+    <div class="st" id="stPlan"><span>사진 · 배터리</span><b>-</b><i></i></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="작업 단계">
+    <button type="button" role="tab" data-tab="1" id="tab1" aria-controls="tp1">1 <span class="tl">현장 전 확인</span><span class="ts">확인</span></button>
+    <button type="button" role="tab" data-tab="2" id="tab2" aria-controls="tp2">2 <span class="tl">신청</span><span class="ts">신청</span></button>
+    <button type="button" role="tab" data-tab="3" id="tab3" aria-controls="tp3">3 <span class="tl">촬영 계획</span><span class="ts">계획</span></button>
+    <button type="button" role="tab" data-tab="4" id="tab4" aria-controls="tp4">4 <span class="tl">촬영 후 (사진 이름)</span><span class="ts">촬영 후</span></button>
+  </nav>
 
-  <section id="sVal" class="sec-o5">
-    <h2>⑤ 신청서에 넣을 값</h2>
-    <p class="muted small">드론원스톱 신청 화면 순서(신청인 → 비행계획 → 비행장치·조종자 → 첨부서류)대로 모았습니다. 순서는 서울시·드론원스톱 안내 글 기준이며 법령 서식 원문과는 대조하지 못했습니다(근거 확인 필요). 칸마다 복사하거나 묶음째 복사하세요. 신청은 드론원스톱에서 직접 합니다.</p>
-    <div id="valBox"></div>
-  </section>
-
-  <section id="sRig" class="sec-o6">
-    <h2>⑥ 기종·조종자 (나중에 입력)</h2>
-    <p class="muted small">한 번 넣어 두면 다음 과업에도 그대로 씁니다. 입력하면 판정에 반영되고, 이 기기 브라우저에만 저장하며 서버로 보내지 않습니다.</p>
-    <div class="fields">
-      <label>신청인 (회사명 또는 이름) <input data-r="applicant"></label>
-      <label>기체 모델명 <input data-r="model"></label>
-      <label>제작사 <input data-r="maker"></label>
-      <label>최대이륙중량 (kg) <input data-r="maxTakeoff" inputmode="decimal"></label>
-      <label>자체중량 (kg) <input data-r="selfWeight" inputmode="decimal"></label>
-      <label>규격 (가로×세로×높이 cm) <input data-r="size"></label>
-      <label>장치 신고번호 <input data-r="regNo"></label>
-      <label>조종자 이름 <input data-r="pilot"></label>
-      <label>자격 종류 <input data-r="licType"></label>
-      <label>자격번호 <input data-r="licNo"></label>
-      <label>회사 명의(영리 목적) 사용
-        <select data-r="business"><option value="">아직 모름</option><option value="yes">예</option><option value="no">아니오</option></select>
-      </label>
-      <label>보험 가입
-        <select data-r="insurance"><option value="">아직 모름</option><option value="yes">가입</option><option value="no">미가입</option></select>
-      </label>
-      <label>보험 증권번호 <input data-r="insNo"></label>
-      <label>보험 끝나는 날 <input type="date" data-r="insUntil"></label>
-      <label>사용사업 등록
-        <select data-r="bizReg"><option value="">아직 모름</option><option value="yes">등록</option><option value="no">미등록</option></select>
-      </label>
+  <div class="tabp" id="tp1" role="tabpanel" aria-labelledby="tab1" data-tabp="1">
+    <div class="g2">
+    <div>
+    <section id="sCond">
+      <h2>① 현장·비행 조건</h2>
+      <div class="fields">
+        <label>현장일 <input type="date" data-k="date"></label>
+        <label>시작 <input type="time" data-k="t1"></label>
+        <label>종료 <input type="time" data-k="t2"></label>
+      </div>
+      <div class="fields">
+        <label>위도 <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
+        <label>경도 <input data-k="lon" inputmode="decimal" placeholder="126.9780"></label>
+      </div>
+      <label>비행 장소 주소 <input data-k="addr" placeholder="예: ○○시 ○○읍 ○○리 (교량 위치)"></label>
+      <div class="row"><button class="ghost" id="gpsBtn" type="button">현재 위치로 채우기</button><span class="muted small" id="gpsMsg"></span></div>
+      <div class="fields">
+        <label>최대 비행고도 (m) <input data-k="alt" inputmode="decimal" placeholder="예: 80"></label>
+        <label>공역 (지도로 확인한 결과)
+          <select data-k="zone" id="zoneSel"></select>
+        </label>
+      </div>
+      <label class="ck"><input type="checkbox" data-k="night">야간 비행 또는 육안 밖 비행</label>
+      <label class="ck"><input type="checkbox" data-k="shoot">촬영 목적 (사진·영상)</label>
+      <label>비행 목적 <input data-k="purpose" placeholder="예: 교량 시설물 안전점검"></label>
+      <div class="btnrow">
+        <a class="btn" id="mapLink" target="_blank" rel="noopener">드론원스톱에서 공역 확인</a>
+      </div>
+      <p class="muted small">공역은 드론원스톱의 ‘지도로 확인하기’에서 위 좌표로 확인한 결과를 고르세요. 이 화면은 공역을 대신 판정하지 않습니다.</p>
+    </section>
     </div>
-  </section>
-  <section id="sPlan" class="sec-o8">
+    <div>
+    <section id="sRes">
+      <h2>② 판정 (참고용)</h2>
+      <div id="resBox"></div>
+      <div class="btnrow">
+        <a class="btn" id="goOnestop" target="_blank" rel="noopener">드론원스톱 열기 (신청하러 가기)</a>
+        <button class="ghost" id="howBtn" type="button">신청 방법을 모르겠어요</button>
+      </div>
+      <p class="muted small">신청은 사용자가 직접 합니다. 이 화면은 신청을 대신하지 않고, 판정과 입력할 값만 정리합니다.</p>
+    </section>
+    <section id="sSrc">
+      <h2>⑦ 근거·확인 상태</h2>
+      <div id="statusNote" class="verdict warn"></div>
+      <div id="srcBox"></div>
+    </section>
+    </div>
+    </div>
+    <div class="tabnav"><span></span><button class="primary" type="button" data-go="2">다음: 신청 →</button></div>
+  </div>
+
+  <div class="tabp" id="tp2" role="tabpanel" aria-labelledby="tab2" data-tabp="2" hidden>
+    <div class="g2">
+    <div>
+    <section id="sSch">
+      <h2>④ 신청 일정·체크리스트</h2>
+      <label>쉬는 날 추가 (공휴일, 날짜를 쉼표로) <input data-k="holidays" placeholder="2026-12-25, 2027-01-01"></label>
+      <div id="schBox"></div>
+      <div class="btnrow"><button class="ghost" id="icsBtn" type="button" disabled>신청 마감일 달력 파일(.ics) 내려받기</button></div>
+      <div id="chkBox"></div>
+    </section>
+    <section id="sHow">
+      <h2>③ 신청 방법</h2>
+      <div id="howBox"></div>
+    </section>
+    <section id="sRig">
+      <h2>⑥ 기종·조종자 (나중에 입력)</h2>
+      <p class="muted small">한 번 넣어 두면 다음 과업에도 그대로 씁니다. 입력하면 판정에 반영되고, 이 기기 브라우저에만 저장하며 서버로 보내지 않습니다.</p>
+      <details id="rigDet"><summary id="rigSum">입력 칸 펼치기</summary>
+      <div class="fields">
+        <label>신청인 (회사명 또는 이름) <input data-r="applicant"></label>
+        <label>기체 모델명 <input data-r="model"></label>
+        <label>제작사 <input data-r="maker"></label>
+        <label>최대이륙중량 (kg) <input data-r="maxTakeoff" inputmode="decimal"></label>
+        <label>자체중량 (kg) <input data-r="selfWeight" inputmode="decimal"></label>
+        <label>규격 (가로×세로×높이 cm) <input data-r="size"></label>
+        <label>장치 신고번호 <input data-r="regNo"></label>
+        <label>조종자 이름 <input data-r="pilot"></label>
+        <label>자격 종류 <input data-r="licType"></label>
+        <label>자격번호 <input data-r="licNo"></label>
+        <label>회사 명의(영리 목적) 사용
+          <select data-r="business"><option value="">아직 모름</option><option value="yes">예</option><option value="no">아니오</option></select>
+        </label>
+        <label>보험 가입
+          <select data-r="insurance"><option value="">아직 모름</option><option value="yes">가입</option><option value="no">미가입</option></select>
+        </label>
+        <label>보험 증권번호 <input data-r="insNo"></label>
+        <label>보험 끝나는 날 <input type="date" data-r="insUntil"></label>
+        <label>사용사업 등록
+          <select data-r="bizReg"><option value="">아직 모름</option><option value="yes">등록</option><option value="no">미등록</option></select>
+        </label>
+      </div>
+      </details>
+    </section>
+    </div>
+    <div>
+    <section id="sVal">
+      <h2>⑤ 신청서에 넣을 값</h2>
+      <p class="muted small">드론원스톱 신청 화면 순서(신청인 → 비행계획 → 비행장치·조종자 → 첨부서류)대로 모았습니다. 순서는 서울시·드론원스톱 안내 글 기준이며 법령 서식 원문과는 대조하지 못했습니다(근거 확인 필요). 칸마다 복사하거나 묶음째 복사하세요. 신청은 드론원스톱에서 직접 합니다.</p>
+      <div id="valBox"></div>
+    </section>
+    </div>
+    </div>
+    <div class="tabnav"><button class="ghost" type="button" data-go="1">← 현장 전 확인</button><button class="primary" type="button" data-go="3">다음: 촬영 계획 →</button></div>
+  </div>
+
+  <div class="tabp" id="tp3" role="tabpanel" aria-labelledby="tab3" data-tabp="3" hidden>
+  <section id="sPlan">
     <h2>⑧ 촬영 계획 (사진 수·배터리)</h2>
     <p class="muted small" id="planJob"></p>
     <div class="verdict warn">해상도·중복률·배터리 시간은 공식 기준이 없어(근거 없음, 실무 입력값) 직접 넣은 값으로만 계산합니다. 기본값을 넣어 두지 않았습니다.</div>
@@ -137,38 +194,11 @@
       </ul>
     </details>
   </section>
+    <div class="tabnav"><button class="ghost" type="button" data-go="2">← 신청</button><button class="primary" type="button" data-go="4">다음: 촬영 후 →</button></div>
   </div>
 
-  <div class="colR">
-  <section id="sRes" class="sec-o2">
-    <h2>② 판정 (참고용)</h2>
-    <div id="resBox"></div>
-    <div class="btnrow">
-      <a class="btn" id="goOnestop" target="_blank" rel="noopener">드론원스톱 열기 (신청하러 가기)</a>
-      <button class="ghost" id="howBtn" type="button">신청 방법을 모르겠어요</button>
-    </div>
-    <p class="muted small">신청은 사용자가 직접 합니다. 이 화면은 신청을 대신하지 않고, 판정과 입력할 값만 정리합니다.</p>
-  </section>
-
-  <section id="sHow" class="sec-o3">
-    <h2>③ 신청 방법</h2>
-    <div id="howBox"></div>
-  </section>
-
-  <section id="sSch" class="sec-o4">
-    <h2>④ 신청 일정·체크리스트</h2>
-    <label>쉬는 날 추가 (공휴일, 날짜를 쉼표로) <input data-k="holidays" placeholder="2026-12-25, 2027-01-01"></label>
-    <div id="schBox"></div>
-    <div class="btnrow"><button class="ghost" id="icsBtn" type="button" disabled>신청 마감일 달력 파일(.ics) 내려받기</button></div>
-    <div id="chkBox"></div>
-  </section>
-
-  <section id="sSrc" class="sec-o7">
-    <h2>⑦ 근거·확인 상태</h2>
-    <div id="statusNote" class="verdict warn"></div>
-    <div id="srcBox"></div>
-  </section>
-  <section id="sName" class="sec-o9">
+  <div class="tabp" id="tp4" role="tabpanel" aria-labelledby="tab4" data-tabp="4" hidden>
+  <section id="sName">
     <h2>⑨ 사진 이름 붙이기 (망도 연결)</h2>
     <p class="muted small">사진 파일명에 외관조사망도의 도면번호를 넣고, 촬영 부위를 망도에 표기합니다. 세부지침 공통편 7.3.1 (p.53). 경간·부재를 이름에 넣는 것은 작업 방식이며 지침이 정한 것은 아닙니다.</p>
     <div class="fields">
@@ -196,10 +226,11 @@
     </div>
     <p class="muted small">.bat 파일은 윈도우에서 사진이 있는 폴더에 넣고 두 번 누르면 이름을 바꿉니다. 같은 이름이 이미 있으면 건너뜁니다. 원래 이름은 CSV에 남습니다. 사진 형식은 jpg·bmp·gif·tiff, 동영상은 wmv·avi, 파일 하나는 50MB 이하입니다. 공통편 7.3.1 (p.53~54).</p>
   </section>
-  </div>
+    <div class="tabnav"><button class="ghost" type="button" data-go="3">← 촬영 계획</button><span></span></div>
   </div>
 </main>
 <script src="../site.js"></script>
+<script src="tabs.js"></script>
 <script src="engine.js"></script>
 <script src="plan.js"></script>
 <script src="app.js"></script>
