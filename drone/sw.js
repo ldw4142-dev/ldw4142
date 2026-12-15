@@ -1,5 +1,5 @@
-const V = 'dr-v6';
-const SHELL = ['./', '../site.js', './index.html', './style.css', './app.js', './engine.js', './rules/drone.json'];
+const V = 'dr-v7';
+const SHELL = ['./', '../site.js', './index.html', './style.css', './app.js', './engine.js', './plan.js', './planui.js', './rules/drone.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('dr-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 // 항상 최신을 먼저 가져오고, 인터넷이 안 될 때만 저장본을 씀. 다른 사이트 요청은 건드리지 않음.
