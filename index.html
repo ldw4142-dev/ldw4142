@@ -7,18 +7,15 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body class="home">
-<div class="shell">
-<nav id="nav" class="nav" aria-label="프로그램"></nav>
-<div class="content">
-<header><h1 class="ttl" id="title">안전진단 작업대</h1><div class="sub">(주)KG엔지니어링</div></header>
-<main>
-<section id="site" class="site" aria-label="오늘 현장"></section>
-<div id="grid" class="grid"></div>
-<section id="updates" class="updates"></section>
-<p class="muted"><a href="/api/logout">로그아웃</a> · 과업·체크 기록은 이 기기에만 저장됩니다. 과업 관리에서 백업 파일로 내려받아 두세요.</p>
+<header class="hbar"><div class="hin"><h1 class="ttl" id="title">안전진단 작업대</h1><span class="sub">(주)KG엔지니어링</span><span class="today" id="today"></span></div></header>
+<section id="site" class="site band" aria-label="오늘 현장"></section>
+<main class="launch">
+<nav id="kinds" class="kinds" aria-label="업무"></nav>
+<section class="lsec" aria-labelledby="hTools"><h2 id="hTools">도구</h2><div id="tools" class="lgrid"></div></section>
+<section class="lsec" aria-labelledby="hMine"><h2 id="hMine">내 PC 자동화 <small>위치를 복사해 PC에서 실행합니다</small></h2><div id="mine" class="mgrid"></div></section>
+<section class="lsec" aria-labelledby="hJobs"><div class="gh"><h2 id="hJobs">진행 중 과업</h2><a class="more" href="job/">전체 보기 · 백업</a></div><div id="jobs" class="jchips"></div></section>
+<footer class="foot"><span id="updates"></span><span class="fr">과업·체크 기록은 이 기기에만 저장됩니다 · <a href="/api/logout">로그아웃</a></span></footer>
 </main>
-</div>
-</div>
 <script src="jobs.js"></script>
 <script src="shared.js"></script>
 <script src="home.js"></script>
