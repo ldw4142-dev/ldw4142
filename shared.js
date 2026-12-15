@@ -8,7 +8,6 @@ window.WB = (function () {
     road: '<path d="M8 21 10 3M16 21 14 3M12 6v3M12 12v3M12 18v2"/>',
     drone: '<circle cx="12" cy="12" r="2.5"/><path d="M9.8 10.2 6.5 6.5M14.2 10.2l3.3-3.7M9.8 13.8l-3.3 3.7M14.2 13.8l3.3 3.7"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
     gps: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
-    move: '<path d="M3 12h7M14 12h7M6 9l-3 3 3 3M18 9l3 3-3 3M12 5v14"/>',
     doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'
   };
   const icon = (name, size) => {
@@ -84,12 +83,7 @@ window.WB = (function () {
     const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
-    const g0 = el('div', 'ngrp'); g0.append(el('div', 'ngl', '작업 흐름'));
-    [['1', '개요·이력', 'overview/', 'overview'], ['2', '외관조사', 'survey/', 'survey'], ['2', '전차 손상 비교', 'prev/', 'prev'], ['2', '집계·보수물량', 'tally/', 'tally'], ['3', '내구성조사', 'durability/', 'durability'], ['4', '상태평가', 'condition/', 'condition'], ['5', '보고서', 'hwp/', 'hwp'], ['6', '현장 연동', 'field/', 'field']]
-      .forEach(([n, t, h, id]) => g0.append(a(base + h, n + '. ' + t, null, cur === id)));
-    g0.append(a((base || './') + '#a1', '33개 화면 전체', null, false));
-    nav.append(g0);
-    const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무별 기준'));
+    const g1 = el('div', 'ngrp'); g1.append(el('div', 'ngl', '업무'));
     // 업무마다 진행 중 과업 수(과업 기록이 있는 화면에서만)
     let db = null; try { if (window.JOBS) db = window.JOBS.load(); } catch (e) { db = null; }
     (cfg.tasks || []).forEach((t) => {
@@ -98,7 +92,7 @@ window.WB = (function () {
       g1.append(x);
     });
     nav.append(g1);
-    const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '우리 도구'));
+    const g2 = el('div', 'ngrp'); g2.append(el('div', 'ngl', '공통 도구'));
     (cfg.tools || []).forEach((t) => g2.append(a(base + t.href, t.title, t.icon, false)));
     nav.append(g2);
     nav.append(a(base + 'updates/', '업데이트 기록', null, cur === 'updates'));
@@ -125,4 +119,13 @@ window.WB = (function () {
     return c;
   };
   return { el, icon, chip, STATUS, loadCfg, drawSite, buildNav, basisTag, sourcesCard };
+})();
+// v5.9.3 되돌림 정리: v5.10~v6에서 생긴 '신축이음·받침 이동량'(expansion/) 화면의 오프라인 저장본과 서비스워커를 지웁니다.
+// (그 화면은 사이트에서 빠졌고 코드는 archive/v6.15.1 브랜치에 보관. 다른 도구 저장본은 건드리지 않음)
+(function () {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+      navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => { if (/\/expansion\/$/.test(r.scope)) r.unregister(); })).catch(() => {});
+    if (typeof caches !== 'undefined') caches.keys().then((ks) => ks.filter((k) => /^ex-/.test(k)).forEach((k) => caches.delete(k))).catch(() => {});
+  } catch (e) { /* 무시 */ }
 })();

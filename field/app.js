@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = window.FieldLib;
-  const VER = '2026-12-15a';
+  const VER = '2026-12-14c';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -69,8 +69,6 @@
     const img = $('preview');
     if (cur.photo) { if (cur._url) URL.revokeObjectURL(cur._url); cur._url = URL.createObjectURL(cur.photo); img.src = cur._url; img.hidden = false; $('photo-empty').hidden = true; }
     else { img.hidden = true; $('photo-empty').hidden = false; }
-    $('ann-open').hidden = !cur.photo;
-    $('ann-msg-main').textContent = '';
     $('no-label').textContent = '사진번호 ' + (cur.사진번호 || '-');
     $('when-label').textContent = cur.when ? cur.when : '촬영 시각이 자동 기록됩니다';
     $('save').textContent = cur.id ? '수정 저장' : '저장';
@@ -123,54 +121,6 @@
     return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88));
   }
 
-  /* ---------- 사진에 표시(펜·화살표·원·네모, 6색) ---------- */
-  const ANN = { tool: 'pen', color: '#e03131', shapes: [], drawing: null, bmp: null };
-  const annCv = () => $('ann-cv');
-  function annLw() { return Math.max(4, Math.round(Math.max(ANN.bmp.width, ANN.bmp.height) / 220)); }
-  function annDrawShape(g, s, lw) {
-    g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round';
-    const P = s.p; if (!P.length) return; const a = P[0], b = P[P.length - 1];
-    g.beginPath();
-    if (s.t === 'pen') { P.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); }
-    else if (s.t === 'rect') { g.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
-    else if (s.t === 'circle') { g.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2 || 1, Math.abs(b[1] - a[1]) / 2 || 1, 0, 0, Math.PI * 2); g.stroke(); }
-    else if (s.t === 'arrow') {
-      g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = lw * 4;
-      g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - h * Math.cos(ang - 0.45), b[1] - h * Math.sin(ang - 0.45)); g.lineTo(b[0] - h * Math.cos(ang + 0.45), b[1] - h * Math.sin(ang + 0.45)); g.closePath(); g.fill();
-    }
-  }
-  function annPaint() {
-    const c = annCv(); const g = c.getContext('2d'); g.drawImage(ANN.bmp, 0, 0, c.width, c.height);
-    const lw = annLw(); ANN.shapes.concat(ANN.drawing ? [ANN.drawing] : []).forEach((s) => annDrawShape(g, s, lw));
-    $('ann-undo').disabled = !ANN.shapes.length; $('ann-reset').hidden = !cur.photo0;
-  }
-  async function annOpen() {
-    if (!cur.photo) return; ANN.shapes = []; ANN.drawing = null;
-    ANN.bmp = await createImageBitmap(cur.photo); const c = annCv(); c.width = ANN.bmp.width; c.height = ANN.bmp.height;
-    $('ann').hidden = false; annPaint();
-  }
-  const annPt = (e) => { const c = annCv(); const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / (r.width || 1)) * c.width, ((e.clientY - r.top) / (r.height || 1)) * c.height]; };
-  function annBind() {
-    const c = annCv();
-    c.addEventListener('pointerdown', (e) => { if (!ANN.bmp) return; if (c.setPointerCapture) c.setPointerCapture(e.pointerId); const p = annPt(e); ANN.drawing = { t: ANN.tool, c: ANN.color, p: [p, p] }; if (ANN.tool === 'pen') ANN.drawing.p = [p]; annPaint(); });
-    c.addEventListener('pointermove', (e) => { if (!ANN.drawing) return; const p = annPt(e); if (ANN.tool === 'pen') ANN.drawing.p.push(p); else ANN.drawing.p[1] = p; annPaint(); });
-    const end = () => { if (!ANN.drawing) return; const d = ANN.drawing; ANN.drawing = null; const a = d.p[0], b = d.p[d.p.length - 1]; if (d.t === 'pen' ? d.p.length > 1 : Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 4) ANN.shapes.push(d); annPaint(); };
-    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
-    $('ann-tools').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; ANN.tool = b.dataset.t; [...$('ann-tools').querySelectorAll('button[data-t]')].forEach((x) => x.classList.toggle('on', x === b)); });
-    $('ann-colors').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; ANN.color = b.dataset.c; [...$('ann-colors').children].forEach((x) => x.classList.toggle('on', x === b)); });
-    $('ann-undo').addEventListener('click', () => { ANN.shapes.pop(); annPaint(); });
-    $('ann-cancel').addEventListener('click', () => { $('ann').hidden = true; ANN.bmp = null; });
-    $('ann-reset').addEventListener('click', async () => { if (!cur.photo0 || !confirm('표시를 모두 지우고 처음 찍은 사진으로 되돌릴까요?')) return; cur.photo = cur.photo0; cur.photo0 = null; $('ann').hidden = true; renderForm(); $('ann-msg-main').textContent = '처음 사진으로 되돌렸습니다. 「저장」을 눌러야 기록에 남습니다.'; });
-    $('ann-save').addEventListener('click', async () => {
-      if (!ANN.shapes.length) { $('ann').hidden = true; return; }
-      const blob = await new Promise((r) => annCv().toBlob(r, 'image/jpeg', 0.88));
-      if (!cur.photo0) cur.photo0 = cur.photo; cur.photo = blob; $('ann').hidden = true; ANN.bmp = null; renderForm();
-      $('ann-msg-main').textContent = `표시 ${ANN.shapes.length}개를 사진에 넣었습니다. 「저장」을 눌러야 기록에 남습니다.`;
-    });
-    $('ann-open').addEventListener('click', annOpen);
-  }
-
   /* ---------- 동작 ---------- */
   let saving = false;
   async function save() {
@@ -181,8 +131,7 @@
     if (!cur.when) cur.when = L.dateText(new Date());
     const rec = { ...formRecord(), 조사일시: cur.when, photo: cur.photo || null };
     delete rec.hasPhoto;
-    if (cur.photo0) rec.photo0 = cur.photo0; // 표시 넣기 전 원본 사진
-    if (cur.id) { rec.id = cur.id; const old = records.find((x) => x.id === cur.id); if (old) for (const k of Object.keys(old)) if (!(k in rec) && k !== 'exportedAt' && !(k === 'photo0' && !cur.photo0)) rec[k] = old[k]; } else delete rec.id; // 도면 자리·판정·보수/삭제 표시 등 다른 화면에서 넣은 값 유지
+    if (cur.id) rec.id = cur.id; else delete rec.id;
     if (cur._exportedAt) rec.exportedAt = null;
     const id = await recPut(rec);
     records = await recAll();
@@ -195,13 +144,13 @@
   async function edit(id) {
     const r = records.find((x) => x.id === id); if (!r) return;
     facility = r.구조물명; $('fac').value = facility;
-    cur = { id: r.id, photo: r.photo, photo0: r.photo0 || null, when: r.조사일시, 부재: r.부재 || '', 경간: r.경간 || '', 세부위치: r.세부위치 || '', 손상종류: r.손상종류 || '', 균열폭_mm: r.균열폭_mm ?? '', 길이_m: r.길이_m ?? '', 면적_m2: r.면적_m2 ?? '', 신규기존: r.신규기존 || '', 전차사진번호: r.전차사진번호 || '', 사진번호: r.사진번호 || '', _exportedAt: r.exportedAt };
+    cur = { id: r.id, photo: r.photo, when: r.조사일시, 부재: r.부재, 경간: r.경간, 세부위치: r.세부위치, 손상종류: r.손상종류, 균열폭_mm: r.균열폭_mm ?? '', 길이_m: r.길이_m ?? '', 면적_m2: r.면적_m2 ?? '', 신규기존: r.신규기존, 전차사진번호: r.전차사진번호 || '', 사진번호: r.사진번호, _exportedAt: r.exportedAt };
     tab('input'); renderForm();
   }
   async function buildZip() {
     const photos = {}; const recs = [];
     for (const r of jrecs()) {
-      const { photo, photo0, 과업, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
+      const { photo, 과업, ...rest } = r; recs.push({ ...rest, hasPhoto: !!photo });
       if (photo) { const b = await withOverlay(photo, r); photos[`${r.구조물명}|${r.사진번호}`] = new Uint8Array(await b.arrayBuffer()); }
     }
     return L.buildExport(recs, photos, VER);
@@ -241,7 +190,6 @@
 
   /* ---------- 이벤트 ---------- */
   function bind() {
-    annBind();
     document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
     $('fac').addEventListener('change', async () => { facility = $('fac').value; await kvSet(kFac(), facility); cur = blank(); await newNo(); renderForm(); renderList(); });
     $('file').addEventListener('change', async (e) => {

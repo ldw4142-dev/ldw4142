@@ -58,15 +58,3 @@ select:disabled{background:#f4f6f8}
 .jobnote span{display:block;margin-top:4px;color:var(--mute)}
 .jobnote a{color:var(--acc);font-weight:700;text-decoration:none}
 .jobnote .w{margin-top:6px;padding:8px 10px;border-radius:6px;background:var(--warnbg);color:var(--warn)}
-
-.ann-btn{margin-top:8px}
-.ann{position:fixed;inset:0;z-index:50;background:#111;display:flex;flex-direction:column;gap:8px;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-.ann-top{display:flex;gap:8px;justify-content:space-between}.ann-top .btn{flex:1}
-.ann-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.ann-stage canvas{max-width:100%;max-height:100%;touch-action:none;background:#333}
-.ann-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.ann-tools button{min-height:46px;border-radius:8px;border:1px solid #555;background:#222;color:#eee;font:inherit}
-.ann-tools button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-.ann-colors{display:flex;gap:10px;justify-content:center}
-.ann-colors button{width:40px;height:40px;border-radius:50%;border:2px solid #555}
-.ann-colors button.on{outline:3px solid #fff;outline-offset:2px}
