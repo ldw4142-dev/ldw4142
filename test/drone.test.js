@@ -55,4 +55,14 @@ assert.strictEqual(E.schedule('', new Set(), R, r.items), null);
 // 규칙 파일: 확인 못 한 단계는 note 또는 근거가 있어야 함, 출처 id가 모두 존재
 const ids = new Set(R.sources.map((s) => s.id));
 ['howFlight', 'howShoot'].forEach((k) => R[k].steps.forEach((s) => { s.src.forEach((x) => assert(ids.has(x), x)); if (!s.ok) assert(s.note || s.src.length, s.t); }));
+// 보험 끝나는 날이 현장일보다 앞이면 경고
+assert(E.insWarn('2026-12-01', '2026-12-09').includes('2026-12-01 (화)')); assert.strictEqual(E.insWarn('2026-12-09', '2026-12-09'), null); assert.strictEqual(E.insWarn('', '2026-12-09'), null);
+// 신청 마감일 달력 파일: 켜진 행만 종일 일정, 쉼표는 이스케이프
+r = E.judge({ ...base, night: true }, R); sc = E.schedule('2026-12-09', new Set(), R, r.items);
+const cal = E.ics(sc, '가람교', '20261215T000000Z');
+assert(cal.startsWith('BEGIN:VCALENDAR\r\n') && cal.trim().endsWith('END:VCALENDAR'));
+assert.strictEqual((cal.match(/BEGIN:VEVENT/g) || []).length, sc.rows.filter((x) => x.on).length);
+assert(cal.includes('DTSTART;VALUE=DATE:20261130') && cal.includes('DTEND;VALUE=DATE:20261201') && cal.includes('DTSTART;VALUE=DATE:20261109'));
+assert(cal.includes('6일 전\\, 길게') || !sc.rows.find((x) => x.key === 'flightMax').on);
+assert.strictEqual(E.ics(null), null);
 console.log('드론 엔진 시험 통과');

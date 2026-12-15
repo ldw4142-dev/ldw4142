@@ -100,5 +100,22 @@
       ]
     };
   }
-  return { judge, schedule, parseDate, parseHolidays, workdaysBefore, fmt, num };
+  // 보험 끝나는 날이 현장일보다 앞이면 경고 (날짜 비교만, 보험 요건 자체는 근거 확인 필요)
+  function insWarn(until, site) {
+    const u = parseDate(until), d = parseDate(site); if (!u || !d) return null;
+    return u < d ? `보험이 ${fmt(u)}에 끝나 현장일 ${fmt(d)}보다 앞섭니다. 갱신 여부를 확인하세요.` : null;
+  }
+  // 신청 마감일 달력 파일(iCalendar, 종일 일정). rows = schedule().rows 중 켜진 것
+  function ics(sc, name, stamp) {
+    if (!sc) return null;
+    const esc = (t) => String(t).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, ' ');
+    const day = (s) => s.slice(0, 10).replace(/-/g, '');
+    const next = (s) => { const d = parseDate(s.slice(0, 10)); d.setDate(d.getDate() + 1); return ymd(d).replace(/-/g, ''); };
+    const st = stamp || '20000101T000000Z';
+    const ev = sc.rows.filter((r) => r.on).map((r, i) => ['BEGIN:VEVENT', `UID:drone-${day(sc.siteDay)}-${r.key}-${i}@ldw4142`, 'DTSTAMP:' + st,
+      'DTSTART;VALUE=DATE:' + day(r.date), 'DTEND;VALUE=DATE:' + next(r.date), 'SUMMARY:' + esc(`드론 ${r.label}${name ? ' · ' + name : ''}`),
+      'DESCRIPTION:' + esc(`현장일 ${sc.siteDay}. 신청은 드론원스톱에서 직접 합니다.`), 'END:VEVENT'].join('\r\n'));
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ldw4142//drone//KO', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR', ''].join('\r\n');
+  }
+  return { judge, schedule, parseDate, parseHolidays, workdaysBefore, fmt, num, insWarn, ics };
 });
