@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
-  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed', aLat: '', aLon: '', bLat: '', bLon: '', dir: 'AB', dirName: '', workSrc: '' };
+  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed', aLat: '', aLon: '', bLat: '', bLon: '', dir: 'AB', dirName: '', workSrc: '', roadKey: '' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
   if (window.WBSITE) { WBSITE.fill(S); WBSITE.bar(S, null, () => { store.set('rbplan.draft.v1', S); location.reload(); }); WBSITE.jobLink('../'); } // 오늘 현장 값(site.js)
   let contacts = store.get('rbplan.contacts.v1', null);
@@ -86,7 +86,7 @@
     if (!hasAB()) { pick = 'A'; pickBar(); }
   }
   function clearAB() {
-    S.aLat = S.aLon = S.bLat = S.bLon = '';
+    S.aLat = S.aLon = S.bLat = S.bLon = ''; S.roadKey = '';
     if (S.workSrc === 'road' || S.workSrc === 'line') S.workSrc = 'manual';
     pick = 'A'; RP = RP2 = null; sel = null;
     if (M) { M.ab('A', null); M.ab('B', null); }
@@ -133,33 +133,75 @@
     const dn = (r ? r.Tm + Math.max(0, r.W - ab0) : 100) + 60;
     const [p, q] = S.dir === 'BA' ? [ptB(), ptA()] : [ptA(), ptB()];
     const data = OSM ? OSM.data : null;
-    RP = RBPath.make(data, p, q, upNeed(r), dn);
-    if (S.dir === 'both') RP2 = RBPath.make(data, q, p, upNeed(r), dn);
+    RP = RBPath.make(data, p, q, upNeed(r), dn, { only: S.roadKey });
+    if (S.dir === 'both') RP2 = RBPath.make(data, q, p, upNeed(r), dn, { only: S.roadKey });
   }
   // 오픈스트리트맵 도로선(키 없음). 받지 못하면 곧은 선으로 그린다.
-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  function needRadius() {
-    const r = last && last.ok ? last : null; const a = ptA(), b = ptB();
-    return Math.min(3000, Math.round(Math.max(upNeed(r), r ? r.Tm + r.W : 200) + distM(a, b) / 2 + 300));
+  // 서버 여러 곳에 조금씩 늦춰 물어보고 먼저 온 답을 쓴다(공용 서버는 자주 바쁘다).
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  let osmWhy = '';
+  function needLen() { const r = last && last.ok ? last : null; return Math.round(Math.max(upNeed(r), r ? r.Tm + r.W : 200) + 150); }
+  const sigOf = () => [ptA(), ptB()].map((p) => p.map((v) => v.toFixed(4)).join(',')).join('|');
+  function whyText(e) {
+    const m = String(e && e.message || e);
+    if (/HTTP 429/.test(m)) return '서버에 요청이 몰려 거절됨';
+    if (/HTTP 50[234]/.test(m)) return '서버가 시간 안에 답하지 못함';
+    if (/HTTP/.test(m)) return '서버 오류 ' + m;
+    if (/abort|시간/i.test(m)) return '20초 안에 답이 없음';
+    if (/빈 답/.test(m)) return m;
+    return '서버에 연결하지 못함, 인터넷 연결 확인';
+  }
+  async function overpass(q) {
+    const ctls = [], errs = [];
+    try {
+      return await new Promise((resolve, reject) => {
+        let next = 0, open = 0, done = false, timer = null;
+        const launch = () => {
+          clearTimeout(timer);
+          if (done || next >= OVERPASS.length) { if (!done && open === 0) reject(errs); return; }
+          const ep = OVERPASS[next++]; open++;
+          timer = setTimeout(launch, 2500); // 2.5초 안에 답이 없으면 다음 서버에도 묻는다
+          const ctl = new AbortController(); ctls.push(ctl); const t = setTimeout(() => ctl.abort(), 20000);
+          fetch(ep + '?data=' + encodeURIComponent(q), { signal: ctl.signal })
+            .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then((js) => { if (js.remark && !(js.elements || []).length) throw new Error('빈 답: ' + String(js.remark).slice(0, 60)); if (!done) { done = true; clearTimeout(timer); resolve(js); } })
+            .catch((e) => { errs.push(e); open--; if (!done) launch(); }) // 실패하면 바로 다음 서버
+            .finally(() => clearTimeout(t));
+        };
+        launch();
+      });
+    } finally { ctls.forEach((c) => c.abort()); }
+  }
+  function merge(d1, d2) {
+    const seen = new Set(), out = [];
+    [d1, d2].forEach((d) => (d && d.elements || []).forEach((e) => { const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); out.push(e); } }));
+    return { elements: out };
   }
   async function loadRoad(force) {
     if (!hasAB()) return;
-    const a = ptA(), b = ptB(), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], rad = needRadius();
-    if (!force && OSM && distM(c, OSM.c) + rad <= OSM.r) return;
+    const sig = sigOf(), need = needLen(), a0 = ptA(), b0 = ptB();
+    if (!force && OSM && OSM.sig === sig && OSM.need >= need) return;
     if (osmState === 'loading') return;
-    osmState = 'loading'; showOsm();
-    const q = RBPath.query(c[0], c[1], rad);
-    for (const ep of OVERPASS) {
-      try {
-        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
-        const res = await fetch(ep + '?data=' + encodeURIComponent(q), { signal: ctl.signal }); clearTimeout(t);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        OSM = { c, r: rad, data: await res.json() }; osmState = 'ok'; return;
-      } catch (e) { /* 다음 서버 */ }
+    osmState = 'loading'; osmWhy = ''; showOsm(); showInfo();
+    try {
+      let data = await overpass(RBPath.corridor(a0, b0, need, need, 300));
+      // 도로가 굽어 띠 밖으로 나가면 모자란 끝에서 두 번까지 더 받는다
+      for (let k = 0; k < 2; k++) {
+        const r = last && last.ok ? last : null;
+        const t1 = RBPath.make(data, a0, b0, upNeed(r), need, { only: S.roadKey });
+        const t2 = RBPath.make(data, b0, a0, upNeed(r), need, { only: S.roadKey });
+        const sh = [].concat(t1.short || [], t2.short || []).filter((x) => x.len > 30);
+        if (!sh.length) break;
+        for (const x of sh) { try { data = merge(data, await overpass(RBPath.ahead(x.at, x.h, x.len + 200, 300))); } catch (e) { /* 받은 만큼 쓴다 */ } }
+      }
+      OSM = { sig, need, data, a: a0, b: b0 }; osmState = 'ok';
+    } catch (errs) {
+      osmWhy = whyText([].concat(errs).pop());
+      // 조금 옮긴 경우에는 받아 둔 자료를 그대로 쓴다
+      if (OSM && distM(OSM.a, a0) < 150 && distM(OSM.b, b0) < 150) osmState = 'ok';
+      else { OSM = null; osmState = 'fail'; }
     }
-    if (OSM && distM(c, OSM.c) < OSM.r - 300) OSM.tried = rad; // 받아 둔 자료가 이 자리를 덮으면 그대로 쓴다
-    else OSM = null;
-    osmState = OSM ? 'ok' : 'fail';
+    if (hasAB() && sigOf() !== sig) return loadRoad(); // 받는 동안 A·B를 옮겼으면 다시 받는다
   }
   function fitRoad() {
     if (!M || !RP || !last || !last.ok) return;
@@ -229,7 +271,7 @@
       if (last && last.ok && RP) { drawOne(RP, ''); if (RP2) drawOne(RP2, '반대 방향 '); }
     } catch (e) { note('지도에 그리지 못했습니다: ' + e.message); }
     showInfo(); showOsm();
-    if (hasAB() && OSM && osmState === 'ok' && last && last.ok) { const need = needRadius(); if (need > OSM.r && !(OSM.tried >= need)) loadRoad().then(render); }
+    if (hasAB() && OSM && osmState === 'ok' && last && last.ok && OSM.sig === sigOf() && needLen() > OSM.need && !(OSM.tried >= needLen())) { OSM.tried = needLen(); loadRoad(true).then(() => { measure(); render(); }); }
   }
   function select(o) { sel = o; showInfo(); }
 
@@ -272,7 +314,8 @@
       const src = RP.legacy ? '좌표와 방향으로 곧게 그림' : RP.mode === 'road' ? '도로 따라 잰 A~B ' + f(RP.ab) + ' m' : '곧게 잰 A~B ' + f(RP.ab) + ' m';
       box.append(h('div', { class: 'small muted', text: head }), h('b', { text: `차단 전체 ${f(r.total)} m · 작업구간 ${f(r.W)} m` }), h('p', { class: 'small', text: src + '. 구간이나 번호 핀을 누르면 길이와 근거가 여기 나옵니다.' }));
       const chk = [];
-      if (!RP.legacy && RP.mode !== 'road') chk.push('도로선을 쓰지 못해 곧게 그렸습니다: ' + RP.why + '.');
+      if (!RP.legacy && RP.mode !== 'road') chk.push(osmState === 'loading' ? '도로선을 받는 중이라 잠시 곧게 그렸습니다.' : osmState === 'fail' ? '도로선을 받지 못해 곧게 그렸습니다: ' + (osmWhy || '이유 모름') + '. 지도 아래 "도로선 다시 받기"를 눌러 보세요.' : '도로선을 쓰지 못해 곧게 그렸습니다: ' + RP.why + '.');
+      if (RP.mode === 'road' && (RP.cands || []).length > 1) chk.push(`찍은 점 가까이에 도로가 ${RP.cands.length}개 있습니다. 지금은 "${RP.usedLabel}"에 맞췄습니다. 다른 도로면 지도 아래에서 바꾸세요.`);
       if (RP.mode === 'road' && RP.why) chk.push(RP.why + '.');
       if (RP.mode === 'road' && Math.max(RP.snapA, RP.snapB) > 12) chk.push(`찍은 점이 도로선에서 최대 ${f(Math.max(RP.snapA, RP.snapB))} m 떨어져 가까운 도로에 맞췄습니다. 맞는 도로인지 보세요.`);
       if (hasAB() && S.workSrc === 'manual' && Math.abs(r.W - RP.ab) > 2) chk.push(`작업구간 길이 입력값 ${f(r.W)} m가 지도에서 잰 A~B ${f(RP.ab)} m와 다릅니다. 그림은 입력값으로 그렸습니다.`);
@@ -287,9 +330,19 @@
     const box = $('osmInfo'); if (!box) return; box.textContent = '';
     if (!hasAB()) return;
     const retry = () => { const b = h('button', { class: 'ghost', type: 'button', text: '도로선 다시 받기' }); b.addEventListener('click', () => { OSM = null; osmState = ''; loadRoad(true).then(() => { measure(); render(); fitRoad(); }); }); return b; };
-    if (osmState === 'loading') { box.append(h('span', { text: '오픈스트리트맵에서 도로선을 받는 중입니다…' })); return; }
-    if (!OSM) { box.append(h('span', { text: '도로선을 받지 못해 A·B를 곧게 이어 그렸습니다(인터넷 또는 오픈스트리트맵 서버 확인). ' }), retry()); return; }
-    if (!RP || RP.mode !== 'road') { box.append(h('span', { text: `도로선을 받았지만 ${RP ? RP.why : '맞는 길이 없음'}. A·B를 곧게 이어 그렸습니다. ` }), retry()); return; }
+    if (osmState === 'loading') { box.append(h('span', { text: '오픈스트리트맵에서 도로선을 받는 중입니다. 받기 전까지는 곧게 그립니다…' })); return; }
+    if (!OSM) { box.append(h('span', { text: `도로선을 받지 못해 A·B를 곧게 이어 그렸습니다(${osmWhy || '이유 모름'}). ` }), retry()); return; }
+    // 찍은 점 가까이에 도로가 여럿이면 고를 수 있게(나란한 도로, 고속도로 옆 국도 등)
+    const roadPick = () => {
+      const c = (RP && RP.cands) || []; if (c.length < 2 && !S.roadKey) return null;
+      const sl = h('select', { 'aria-label': '맞출 도로' });
+      [{ key: '', label: '가장 가까운 도로(자동)' }].concat(c).forEach((x) => { const o = h('option', { value: x.key, text: x.label + (x.d != null ? ` · 찍은 점에서 ${x.d} m` : '') }); if ((S.roadKey || '') === x.key) o.selected = true; sl.append(o); });
+      sl.addEventListener('change', () => { S.roadKey = sl.value; sel = null; persist(); measure(); render(); fitRoad(); });
+      return h('div', { class: 'roadpick' }, h('b', { class: 'small', text: '맞출 도로: ' }), sl);
+    };
+    if (!RP || RP.mode !== 'road') { box.append(h('span', { text: `도로선을 받았지만 ${RP ? RP.why : '맞는 길이 없음'}. A·B를 곧게 이어 그렸습니다. ` }), retry()); const rp0 = roadPick(); if (rp0) box.append(rp0); return; }
+    box.append(h('div', {}, h('b', { text: '맞춘 도로: ' }), RP.usedLabel || '이름 없음'));
+    const rp1 = roadPick(); if (rp1) box.append(rp1);
     const i = RP.info || {};
     const parts = [i.lanes ? `편도 ${i.lanes}차로` : '차로 수 정보 없음', i.speed ? `제한속도 ${i.speed} km/h` : '제한속도 정보 없음'];
     const nm = [i.ref ? '노선번호 ' + i.ref : '', i.name || ''].filter(Boolean).join(' · ');

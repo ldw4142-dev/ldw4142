@@ -88,3 +88,4 @@ details{margin-top:8px}
 .rbpin.rev span{background:#5f3dc4}
 .rbab span{display:flex;width:30px;height:30px;border-radius:50%;background:#14233b;color:#fff;font:700 14px/1 sans-serif;justify-content:center;align-items:center;border:3px solid #ffd43b;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:grab}
 @media(min-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr) 340px}.mapgrid .map{height:520px}}
+.roadpick{margin:6px 0}.roadpick select{min-height:36px;max-width:100%}

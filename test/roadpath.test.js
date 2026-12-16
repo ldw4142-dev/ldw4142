@@ -68,4 +68,27 @@ assert.strictEqual(r.mode, 'road'); assert(r.why.includes('직선으로 늘림')
 k = T(r, -1000); assert(Math.abs(k.p[1] + 1900) < 2, 'ext ' + JSON.stringify(k.p));
 // 질의문
 assert(RP.query(37.5, 127, 1500).includes('around:1500,37.500000,127.000000'));
+// 5) 나란한 두 도로(고속도로와 국도, 30 m 떨어짐): 후보 둘, 고른 도로로 맞춤
+const hw = [], lr = [];
+for (let y = -2000; y <= 200; y += 100) { hw.push([0, y]); lr.push([30, y]); }
+const osm3 = { elements: [way(20, hw, { highway: 'motorway', ref: '1', name: '경부고속도로', oneway: 'yes', lanes: '4' }), way(21, lr, { highway: 'secondary', ref: '23', name: '망향로', lanes: '2', maxspeed: '60' })] };
+r = RP.make(osm3, ll(12, -300), ll(12, -200), 500, 50);
+assert.strictEqual(r.mode, 'road'); assert.strictEqual(r.cands.length, 2, JSON.stringify(r.cands));
+assert(r.usedLabel.includes('경부고속도로'), r.usedLabel);
+const lk = r.cands.find((c) => c.label.includes('망향로')).key;
+r = RP.make(osm3, ll(12, -300), ll(12, -200), 500, 50, { only: lk });
+assert.strictEqual(r.mode, 'road'); assert(r.usedLabel.includes('망향로') && r.usedLabel.includes('23'), r.usedLabel);
+k = T(r, -400); assert(Math.abs(k.p[0] - 30) < 0.5, 'lr ' + JSON.stringify(k.p));
+assert.strictEqual(r.info.speed, 60);
+// 고른 도로가 멀면 직선 + 후보는 남김
+r = RP.make(osm3, ll(-25, -300), ll(-25, -200), 500, 50, { only: lk });
+assert.strictEqual(r.mode, 'straight'); assert(r.why.includes('고른 도로') && r.cands.length === 1, r.why);
+// 6) 자료가 짧으면 모자란 끝(위치·방향·길이)을 알려 줌
+r = RP.make(osm2, ll(0, -900), ll(0, -800), 1000, 50);
+assert.strictEqual(r.short.length, 1); const sh = r.short[0]; const shp = P.fw(sh.at[0], sh.at[1]);
+assert(Math.abs(shp[1] + 1000) < 1 && Math.abs(sh.h - 180) < 1 && Math.abs(sh.len - 900) < 1, JSON.stringify([shp, sh.h, sh.len]));
+// 띠 질의: A 뒤·B 앞으로 늘린 네 점
+const cq = RP.corridor(ll(0, 0), ll(0, 100), 500, 300, 300);
+assert(cq.includes('around:300,') && (cq.match(/,/g) || []).length >= 7, cq);
+const aq = RP.ahead(sh.at, sh.h, 1100, 300); assert(aq.includes('around:300,'), aq);
 console.log('roadpath ok');

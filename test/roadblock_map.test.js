@@ -84,8 +84,26 @@ const assert = require('assert');
   set('lat', '37.6'); assert(txt('pickBar').includes('A를 누르세요')); assert(txt('pinInfo').includes('좌표와 방향으로 곧게'), txt('pinInfo'));
   // 실패: 오픈스트리트맵 안 될 때
   w.fetch = async (u) => { if (String(u).includes('overpass')) throw new Error('blocked'); return { ok: true, json: async () => ({}) }; };
-  HD.onPick(...ll(9000, -300)); HD.onPick(...ll(9000, -200)); await sleep(100);
+  HD.onPick(...ll(9000, -300)); HD.onPick(...ll(9000, -200)); await sleep(300);
   assert(txt('osmInfo').includes('도로선을 받지 못해'), txt('osmInfo')); assert.strictEqual(val('workLen'), '100'); assert(txt('workNote').includes('곧게 잰'));
+  // 서버가 바쁠 때(429): 이유를 보여 줌
+  w.fetch = async (u) => (String(u).includes('overpass') ? { ok: false, status: 429, json: async () => ({}) } : { ok: true, json: async () => ({}) });
+  [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'A·B 다시 찍기').click();
+  HD.onPick(...ll(20000, -300)); HD.onPick(...ll(20000, -200)); await sleep(300);
+  assert(txt('osmInfo').includes('요청이 몰려'), txt('osmInfo')); assert(txt('pinInfo').includes('도로선을 받지 못해 곧게'), txt('pinInfo'));
+  // 나란한 두 도로: 맞출 도로 고르기
+  const hw = [], lr = []; for (let y = -3000; y <= 1000; y += 100) { hw.push([30000, y]); lr.push([30030, y]); }
+  const two = { elements: [way(30, hw, { highway: 'motorway', ref: '1', name: '경부고속도로', oneway: 'yes', lanes: '4' }), way(31, lr, { highway: 'secondary', ref: '23', name: '망향로', lanes: '2', maxspeed: '60' })] };
+  w.fetch = async (u) => (String(u).includes('overpass') ? { ok: true, json: async () => two } : { ok: true, json: async () => ({}) });
+  [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'A·B 다시 찍기').click();
+  HD.onPick(...ll(30012, -300)); HD.onPick(...ll(30012, -200)); await sleep(300);
+  [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'A→B로 진행').click();
+  assert(txt('osmInfo').includes('맞춘 도로: 경부고속도로'), txt('osmInfo'));
+  assert(txt('pinInfo').includes('도로가 2개'), txt('pinInfo'));
+  const rsel = $('osmInfo').querySelector('select'); const opt = [...rsel.options].find((o) => o.text.includes('망향로'));
+  rsel.value = opt.value; rsel.dispatchEvent(new w.Event('change'));
+  assert(txt('osmInfo').includes('맞춘 도로: 망향로'), txt('osmInfo'));
+  assert(txt('osmInfo').includes('60 km/h'), txt('osmInfo'));
   assert(!errs.length, errs.join('\n'));
   console.log('화면 시험 통과');
   process.exit(0);

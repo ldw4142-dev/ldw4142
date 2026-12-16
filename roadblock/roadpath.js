@@ -19,6 +19,27 @@
   function query(lat, lon, radius) {
     return `[out:json][timeout:25];way(around:${Math.round(radius)},${lat.toFixed(6)},${lon.toFixed(6)})[highway~"^(${HW})$"];out geom tags;`;
   }
+  // A·B를 지나는 직선을 위·아래로 늘린 띠 안의 도로만 받는다(원으로 받는 것보다 자료가 훨씬 적어 빠르다).
+  function corridor(a, b, back, fwd, radius) {
+    const P = proj(a[0], a[1]); const pa = P.fw(a[0], a[1]), pb = P.fw(b[0], b[1]);
+    const h = hdg(pa, pb); const sx = Math.sin(h), sy = Math.cos(h);
+    const p1 = P.bw(pa[0] - sx * back, pa[1] - sy * back), p2 = P.bw(pb[0] + sx * fwd, pb[1] + sy * fwd);
+    const c = [p1, a, b, p2].map((q) => `${q[0].toFixed(6)},${q[1].toFixed(6)}`).join(',');
+    return `[out:json][timeout:20];way(around:${Math.round(radius)},${c})[highway~"^(${HW})$"];out geom tags;`;
+  }
+  // 한 점에서 방위각(도) 방향으로 len m 늘린 띠(모자란 끝을 더 받을 때)
+  function ahead(at, deg, len, radius) {
+    const P = proj(at[0], at[1]), h = deg * Math.PI / 180;
+    const q = P.bw(Math.sin(h) * len, Math.cos(h) * len);
+    return `[out:json][timeout:20];way(around:${Math.round(radius)},${at[0].toFixed(6)},${at[1].toFixed(6)},${q[0].toFixed(6)},${q[1].toFixed(6)})[highway~"^(${HW})$"];out geom tags;`;
+  }
+  // 도로 하나를 가리키는 이름(노선번호 > 도로명 > 길 번호)
+  const KO = { motorway: '고속도로', trunk: '주간선도로', primary: '주요 도로', secondary: '보조 도로', tertiary: '일반 도로', unclassified: '소로', residential: '동네 길', road: '도로' };
+  function roadKey(t, id) { return t.ref ? 'ref:' + t.ref : t.name ? 'name:' + t.name : 'way:' + id; }
+  function roadLabel(t) {
+    const hw = KO[(t.highway || '').replace('_link', '')] || '도로';
+    return [t.name || '', t.ref ? '노선 ' + t.ref : '', !t.name && !t.ref ? hw + '(이름 없음)' : ''].filter(Boolean).join(' · ');
+  }
   function onewayOf(t) {
     const o = (t.oneway || '').toLowerCase();
     if (o === '-1' || o === 'reverse') return -1;
@@ -33,7 +54,7 @@
     const add = (u, v, w, fwd) => { const len = dist(pos[u], pos[v]); (out[u] = out[u] || []).push({ to: v, len, way: w, fwd }); (inn[v] = inn[v] || []).push({ to: u, len, way: w, fwd }); };
     (osm.elements || []).forEach((e) => {
       if (e.type !== 'way' || !e.geometry || !e.nodes || e.nodes.length < 2) return;
-      const w = ways.length; const t = e.tags || {}; ways.push({ id: e.id, tags: t, ow: onewayOf(t) });
+      const w = ways.length; const t = e.tags || {}; ways.push({ id: e.id, tags: t, ow: onewayOf(t), key: roadKey(t, e.id), label: roadLabel(t) });
       e.nodes.forEach((n, i) => { if (!pos[n]) pos[n] = P.fw(e.geometry[i].lat, e.geometry[i].lon); });
       for (let i = 0; i + 1 < e.nodes.length; i++) {
         const u = e.nodes[i], v = e.nodes[i + 1]; if (u === v) continue;
@@ -154,7 +175,8 @@
 
   // 메인: A·B(위경도)와 위·아래로 필요한 길이(m)로 도로선을 만든다.
   // osm이 없거나 길을 못 찾으면 직선(mode 'straight').
-  function make(osm, a, b, upLen, downLen) {
+  function make(osm, a, b, upLen, downLen, opts) {
+    opts = opts || {};
     const P = proj((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
     const pa = P.fw(a[0], a[1]), pb = P.fw(b[0], b[1]);
     const straight = (why) => {
@@ -165,8 +187,12 @@
     if (!osm) return straight('도로 자료 없음');
     const G = build(osm, P);
     if (!G.segs.length) return straight('주변에 도로 자료가 없음');
-    const ca = nearSegs(G, pa, 40, 4), cb = nearSegs(G, pb, 40, 4);
-    if (!ca.length || !cb.length) return straight('찍은 점 40 m 안에 도로가 없음');
+    let ca = nearSegs(G, pa, 40, 10), cb = nearSegs(G, pb, 40, 10);
+    // 찍은 점 근처 도로 후보(나란한 도로가 있을 때 고를 수 있게)
+    const cm = {}; ca.concat(cb).forEach((x) => { const wy = G.ways[x.s.w]; if (!cm[wy.key] || cm[wy.key].d > x.d) cm[wy.key] = { key: wy.key, label: wy.label, d: Math.round(x.d) }; });
+    const cands = Object.values(cm).sort((x, y) => x.d - y.d);
+    if (opts.only) { ca = ca.filter((x) => G.ways[x.s.w].key === opts.only); cb = cb.filter((x) => G.ways[x.s.w].key === opts.only); }
+    if (!ca.length || !cb.length) { const r0 = straight(opts.only && cands.length ? '고른 도로가 찍은 점 40 m 안에 없음' : '찍은 점 40 m 안에 도로가 없음'); r0.cands = cands; return r0; }
     const sAB = dist(pa, pb); let best = null;
     ca.forEach((x) => cb.forEach((y) => {
       const A = virt(G, 'A', x), B = virt(G, 'B', y); const r = shortest(G, A, B);
@@ -174,7 +200,7 @@
       const sc = r.len + 3 * (x.d + y.d);
       if (!best || sc < best.sc) best = { sc, A, B, r };
     }));
-    if (!best) return straight('A에서 B로 이어지는 같은 방향 도로를 찾지 못함');
+    if (!best) { const r0 = straight('A에서 B로 이어지는 같은 방향 도로를 찾지 못함'); r0.cands = cands; return r0; }
     const { A, B, r } = best;
     const mid = r.nodes.slice(1, -1).map((n) => G.pos[n]);
     const path = [A.p, ...mid, B.p];
@@ -185,7 +211,12 @@
     // 같은 점이 이어지면 뺀다
     const clean = pts.filter((p, i) => i === 0 || dist(p, pts[i - 1]) > 0.01);
     const sA = up.len;
-    return { mode: 'road', why: up.len + 0.5 < upLen ? `도로 자료가 A 앞 ${Math.round(up.len)} m까지만 있어 그 뒤는 직선으로 늘림` : '', P, line: lineOf(clean, sA), ab: r.len, info: roadInfo(G, r.edges), snapA: A.c.d, snapB: B.c.d };
+    const n = clean.length, upShort = up.len + 0.5 < upLen, dnShort = dn.len + 0.5 < downLen;
+    // 자료가 모자란 끝: 그 점과 진행 방향, 모자란 길이(더 받을 때 쓴다)
+    const short = [];
+    if (upShort && n > 1) short.push({ at: P.bw(clean[0][0], clean[0][1]), h: (hdg(clean[1], clean[0]) * 180 / Math.PI + 360) % 360, len: upLen - up.len });
+    if (dnShort && n > 1) short.push({ at: P.bw(clean[n - 1][0], clean[n - 1][1]), h: (hdg(clean[n - 2], clean[n - 1]) * 180 / Math.PI + 360) % 360, len: downLen - dn.len });
+    return { mode: 'road', why: upShort ? `도로 자료가 A 앞 ${Math.round(up.len)} m까지만 있어 그 뒤는 직선으로 늘림` : '', short, P, line: lineOf(clean, sA), ab: r.len, info: roadInfo(G, r.edges), snapA: A.c.d, snapB: B.c.d, cands, used: G.ways[r.edges[0].way].key, usedLabel: G.ways[r.edges[0].way].label };
   }
 
   // 선을 따라 d1~d2 구간을 off m(진행 방향 오른쪽 +) 떨어뜨린 위경도 점 목록
@@ -202,6 +233,6 @@
   function pointAt(R0, d, off) { return offsetPath(R0, d, d, off || 0, 1)[0]; }
   function headingDeg(R0, d) { return ((R0.line.at(d).h / D2R) + 360) % 360; }
 
-  root.RBPath = { query, make, offsetPath, pointAt, headingDeg, _t: { build, nearSegs, onewayOf, roadInfo, proj } };
+  root.RBPath = { query, corridor, ahead, make, offsetPath, pointAt, headingDeg, _t: { build, nearSegs, onewayOf, roadInfo, proj } };
   if (typeof module !== 'undefined') module.exports = root.RBPath;
 })(typeof self !== 'undefined' ? self : this);
