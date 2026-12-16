@@ -17,7 +17,7 @@
   // 큰길 위주로 받는다(주거지 골목·주차장 통로 제외).
   const HW = 'motorway|trunk|primary|secondary|tertiary|unclassified|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road|residential';
   function query(lat, lon, radius) {
-    return `[out:json][timeout:25];way(around:${Math.round(radius)},${lat.toFixed(6)},${lon.toFixed(6)})[highway~"^(${HW})$"];out geom tags;`;
+    return `[out:json][timeout:25];way(around:${Math.round(radius)},${lat.toFixed(6)},${lon.toFixed(6)})[highway~"^(${HW})$"];out body geom;`;
   }
   // A·B를 지나는 직선을 위·아래로 늘린 띠 안의 도로만 받는다(원으로 받는 것보다 자료가 훨씬 적어 빠르다).
   function corridor(a, b, back, fwd, radius) {
@@ -25,13 +25,13 @@
     const h = hdg(pa, pb); const sx = Math.sin(h), sy = Math.cos(h);
     const p1 = P.bw(pa[0] - sx * back, pa[1] - sy * back), p2 = P.bw(pb[0] + sx * fwd, pb[1] + sy * fwd);
     const c = [p1, a, b, p2].map((q) => `${q[0].toFixed(6)},${q[1].toFixed(6)}`).join(',');
-    return `[out:json][timeout:20];way(around:${Math.round(radius)},${c})[highway~"^(${HW})$"];out geom tags;`;
+    return `[out:json][timeout:20];way(around:${Math.round(radius)},${c})[highway~"^(${HW})$"];out body geom;`;
   }
   // 한 점에서 방위각(도) 방향으로 len m 늘린 띠(모자란 끝을 더 받을 때)
   function ahead(at, deg, len, radius) {
     const P = proj(at[0], at[1]), h = deg * Math.PI / 180;
     const q = P.bw(Math.sin(h) * len, Math.cos(h) * len);
-    return `[out:json][timeout:20];way(around:${Math.round(radius)},${at[0].toFixed(6)},${at[1].toFixed(6)},${q[0].toFixed(6)},${q[1].toFixed(6)})[highway~"^(${HW})$"];out geom tags;`;
+    return `[out:json][timeout:20];way(around:${Math.round(radius)},${at[0].toFixed(6)},${at[1].toFixed(6)},${q[0].toFixed(6)},${q[1].toFixed(6)})[highway~"^(${HW})$"];out body geom;`;
   }
   // 도로 하나를 가리키는 이름(노선번호 > 도로명 > 길 번호)
   const KO = { motorway: '고속도로', trunk: '주간선도로', primary: '주요 도로', secondary: '보조 도로', tertiary: '일반 도로', unclassified: '소로', residential: '동네 길', road: '도로' };
@@ -53,7 +53,9 @@
     const pos = {}, out = {}, inn = {}, ways = [], segs = [];
     const add = (u, v, w, fwd) => { const len = dist(pos[u], pos[v]); (out[u] = out[u] || []).push({ to: v, len, way: w, fwd }); (inn[v] = inn[v] || []).push({ to: u, len, way: w, fwd }); };
     (osm.elements || []).forEach((e) => {
-      if (e.type !== 'way' || !e.geometry || !e.nodes || e.nodes.length < 2) return;
+      if (e.type !== 'way' || !e.geometry || e.geometry.length < 2) return;
+      // 노드 번호가 없으면(서버 출력 방식에 따라) 좌표로 이름을 붙여 같은 점끼리 잇는다
+      if (!e.nodes || e.nodes.length !== e.geometry.length) e = Object.assign({}, e, { nodes: e.geometry.map((g) => 'g' + g.lat.toFixed(7) + ',' + g.lon.toFixed(7)) });
       const w = ways.length; const t = e.tags || {}; ways.push({ id: e.id, tags: t, ow: onewayOf(t), key: roadKey(t, e.id), label: roadLabel(t) });
       e.nodes.forEach((n, i) => { if (!pos[n]) pos[n] = P.fw(e.geometry[i].lat, e.geometry[i].lon); });
       for (let i = 0; i + 1 < e.nodes.length; i++) {

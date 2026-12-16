@@ -91,4 +91,11 @@ assert(Math.abs(shp[1] + 1000) < 1 && Math.abs(sh.h - 180) < 1 && Math.abs(sh.le
 const cq = RP.corridor(ll(0, 0), ll(0, 100), 500, 300, 300);
 assert(cq.includes('around:300,') && (cq.match(/,/g) || []).length >= 7, cq);
 const aq = RP.ahead(sh.at, sh.h, 1100, 300); assert(aq.includes('around:300,'), aq);
+// 7) 서버가 노드 번호 없이 좌표만 줘도(out tags geom) 도로를 잇는다
+const bare = { elements: osm1.elements.map((e) => { const c = Object.assign({}, e); delete c.nodes; return c; }) };
+r = RP.make(bare, ll(3, -300), ll(-2, -240), 1300, 500);
+assert.strictEqual(r.mode, 'road', r.why); assert(Math.abs(r.ab - 60) < 0.5);
+k = T(r, -1000); assert(Math.abs(k.p[1] + 1300) < 1, JSON.stringify(k.p));
+// 질의는 노드 번호와 좌표를 함께 받는다
+assert(RP.query(37.5, 127, 100).includes('out body geom;') && !RP.query(37.5, 127, 100).includes('tags'));
 console.log('roadpath ok');
