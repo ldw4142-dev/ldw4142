@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
-  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed', aLat: '', aLon: '', bLat: '', bLon: '', dir: 'AB', dirName: '', workSrc: '', roadKey: '' };
+  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed', aLat: '', aLon: '', bLat: '', bLon: '', dir: 'AB', dirName: '', workSrc: '', roadKey: '', roadOk: '' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
   if (window.WBSITE) { WBSITE.fill(S); WBSITE.bar(S, null, () => { store.set('rbplan.draft.v1', S); location.reload(); }); WBSITE.jobLink('../'); } // 오늘 현장 값(site.js)
   let contacts = store.get('rbplan.contacts.v1', null);
@@ -86,7 +86,7 @@
     if (!hasAB()) { pick = 'A'; pickBar(); }
   }
   function clearAB() {
-    S.aLat = S.aLon = S.bLat = S.bLon = ''; S.roadKey = '';
+    S.aLat = S.aLon = S.bLat = S.bLon = ''; S.roadKey = ''; S.roadOk = '';
     if (S.workSrc === 'road' || S.workSrc === 'line') S.workSrc = 'manual';
     pick = 'A'; RP = RP2 = null; sel = null;
     if (M) { M.ab('A', null); M.ab('B', null); }
@@ -270,10 +270,77 @@
       if (hasAB()) { M.ab('A', ptA()); M.ab('B', ptB()); } else if (pick !== 'B') { M.ab('A', null); M.ab('B', null); }
       if (last && last.ok && RP) { drawOne(RP, ''); if (RP2) drawOne(RP2, '반대 방향 '); }
     } catch (e) { note('지도에 그리지 못했습니다: ' + e.message); }
-    showInfo(); showOsm();
+    showInfo(); showOsm(); renderPlans();
     if (hasAB() && OSM && osmState === 'ok' && last && last.ok && OSM.sig === sigOf() && needLen() > OSM.need && !(OSM.tried >= needLen())) { OSM.tried = needLen(); loadRoad(true).then(() => { measure(); render(); }); }
   }
   function select(o) { sel = o; showInfo(); }
+  // ---- 맞춘 도로 확인(한 번 누르기): 확인한 도로·A·B·방향이 바뀌면 다시 확인 ----
+  const roadSig = () => (RP && RP.mode === 'road' ? RP.used : 'line') + '|' + [S.aLat, S.aLon, S.bLat, S.bLon].join(',') + '|' + S.dir;
+  const roadConfirmed = () => !M || !hasAB() || (!!RP && !RP.legacy && S.roadOk === roadSig());
+  function roadOkBox() {
+    const road = RP.mode === 'road';
+    const d = h('div', { class: 'roadok' + (roadConfirmed() ? ' done' : '') });
+    if (roadConfirmed()) {
+      const b = h('button', { class: 'ghost', type: 'button', text: '다시 확인' });
+      b.addEventListener('click', () => { S.roadOk = ''; persist(); render(); });
+      d.append(h('b', { text: '✓ 도로 확인함: ' + (road ? RP.usedLabel || '이름 없음' : '도로선 없이 곧게 그린 그대로') + ' ' }), b);
+      return d;
+    }
+    const y = h('button', { class: 'primary', type: 'button', text: road ? '맞아요' : '이대로 쓰기' });
+    y.addEventListener('click', () => { S.roadOk = roadSig(); persist(); render(); });
+    d.append(h('b', { text: road ? `이 도로가 맞나요? ${RP.usedLabel || '이름 없음'}` : '도로선 없이 곧게 그린 그대로 쓸까요?' }),
+      h('div', { class: 'small', text: road ? '지도에서 색 띠가 실제 도로 위에 있는지 보고 누르세요. 확인해야 차단 시안 4개가 나옵니다.' : '실제 도로와 다를 수 있습니다. 가능하면 "도로선 다시 받기"를 먼저 눌러 보세요.' }),
+      h('div', { class: 'row' }, y, road && (RP.cands || []).length > 1 ? h('span', { class: 'small muted', text: '다른 도로면 아래 "맞출 도로"에서 바꾸세요.' }) : null));
+    return d;
+  }
+  // ---- 차단 시안 4개: ②·③ 입력으로 차단 방식만 바꿔 계산한다(엔진·기준값은 그대로) ----
+  const CLN = { shoulder: '갓길', lane1: '1차로', lane2: '2차로', full: '전면' };
+  function planKinds() {
+    const n = parseInt(S.lanes, 10) || 0;
+    return n >= 2 ? [['lane2', 'fixed'], ['lane1', 'fixed'], ['shoulder', 'fixed'], ['lane2', 'short']] : [['lane1', 'fixed'], ['shoulder', 'fixed'], ['lane1', 'short'], ['lane1', 'mobile']];
+  }
+  function planText(c, t, r, n) {
+    const mn = minutes();
+    if (t === 'short') return ['콘 설치·철거 시간을 줄입니다.', '1일 주간 1시간 이내, 같은 지점 작업만 해당합니다(표 3.1, p.14).' + (S.night || (mn !== null && mn > 60) ? ` 지금 입력(${S.night ? '야간' : '작업 ' + mn + '분'})으로는 맞지 않습니다.` : '')];
+    if (t === 'mobile') return ['이동하거나 멈췄다 가기를 되풀이하는 작업에 맞습니다.', '작업보호자동차 기준을 따릅니다.'];
+    if (c === 'shoulder') return ['차로를 막지 않아 교통 영향이 가장 적습니다.', '점검차와 작업자가 갓길 폭 안에 들어갈 때만 씁니다. 종결구간은 차로 1개분 값을 쓴 추정입니다.'];
+    if (c === 'lane1' && n >= 2) return ['중앙분리대 쪽 부재를 볼 때 점검차 자리가 가깝습니다.', '빠른 차로를 막으므로 도로관리청과 협의할 때 확인하세요.'];
+    if (c === 'lane2') return ['차로 1개가 열려 있어 통행이 이어집니다.', n >= 3 ? '3차로 이상이면 2차로를 막고 안쪽으로 합류하는 것으로 계산했습니다.' : `통행 차가 1차로로 합류합니다. 테이퍼 ${f(r.T)} m가 필요합니다.`];
+    return ['한 방향 차로를 막습니다.', '반대 방향 차로나 우회로로 통행을 넘기는 계획이 따로 필요합니다.'];
+  }
+  function renderPlans() {
+    const box = $('planBox'); if (!box) return; box.textContent = '';
+    if (!hasAB() && !hasPos()) { box.append(h('p', { class: 'small muted', text: '지도에서 작업구간 A·B를 찍으면 차단 시안 4개가 나옵니다.' })); return; }
+    if (!roadConfirmed()) { box.append(h('p', { class: 'small muted', text: osmState === 'loading' ? '도로선을 받는 중입니다. 받은 뒤 지도 아래 "이 도로가 맞나요?"에서 확인하면 시안 4개가 나옵니다.' : '지도 아래 "이 도로가 맞나요?"에서 맞춘 도로를 확인하면 시안 4개가 나옵니다.' })); return; }
+    const base = inputsOf(), n = parseInt(S.lanes, 10) || 0;
+    const grid = h('div', { class: 'plans' });
+    planKinds().forEach(([c, t], i) => {
+      const r = RB.compute(Object.assign({}, base, { closure: c, workType: t }), G);
+      const cur = S.closure === c && S.workType === t;
+      let title = c === 'shoulder' ? '갓길만 막기' : CLN[c] + ' 막기';
+      if (n === 2 && c === 'lane2') title += ' (바깥 차로)'; if (n >= 2 && c === 'lane1') title += ' (안쪽 차로)';
+      const sub = t === 'fixed' ? '고정 공사' : t === 'short' ? '단시간 공사 · 작업보호자동차' : '이동 공사 · 작업보호자동차';
+      const card = h('article', { class: 'plan' + (cur ? ' cur' : '') },
+        h('div', { class: 'ph' }, h('span', { class: 'no', text: String(i + 1) }), h('div', { class: 'pt' }, h('h3', { text: title }), h('div', { class: 'small muted', text: sub })),
+          i === 0 ? h('span', { class: 'badge', text: '추천' }) : null, cur ? h('span', { class: 'badge cur', text: '지금 쓰는 시안' }) : null));
+      if (!r.ok) { card.append(h('div', { class: 'verdict warn', text: '계산할 수 없음: ' + r.missing.join(', ') })); grid.append(card); return; }
+      if (r.geom && r.items.length) { const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 360, 120); card.append(fg); }
+      const nums = [['전체 길이', f(r.total), 'm']];
+      if (r.counts.cone !== null) nums.push(['콘', f(r.counts.cone), '개']);
+      nums.push(['주의표지', f(r.counts.sign), '개']);
+      if (r.guard) nums.push(['보호차', r.guard.protect, ''], ['안전거리', r.guard.crash, 'm 이상']);
+      else nums.push(['테이퍼', f(r.T), 'm']);
+      card.append(h('div', { class: 'nums' }, nums.map(([a, b, u]) => h('div', null, h('span', { class: 'small muted', text: a }), h('b', { text: b }), h('span', { class: 'small', text: u })))));
+      const [good, care] = planText(c, t, r, n);
+      card.append(h('div', { class: 'small' }, h('b', { class: 'good', text: '좋은 점 ' }), good), h('div', { class: 'small' }, h('b', { class: 'care', text: '주의 ' }), care));
+      const bs = [...new Set(r.segments.map((z) => z.basis).concat(r.guard ? [r.guard.basis, r.guard.crashBasis] : []).filter(Boolean))];
+      card.append(h('details', null, h('summary', { class: 'small', text: `근거 ${bs.length}건` }), h('ul', { class: 'small' }, bs.map((b) => h('li', { text: b })))));
+      const use = h('button', { class: cur ? 'ghost' : 'primary', type: 'button', text: cur ? '지금 쓰는 시안' : '이 시안 쓰기', disabled: cur });
+      use.addEventListener('click', () => { S.closure = c; S.workType = t; persist(); segs(); render(); });
+      card.append(use); grid.append(card);
+    });
+    box.append(grid, h('p', { class: 'small muted', text: '추천은 1번이며 점검차를 바깥 차로에 세우는 경우를 가정했습니다. 숫자는 ② 도로 정보와 ③의 날짜·시간·작업구간 값으로 같은 지침 표에 따라 계산합니다. 고른 시안은 ③ 차단 방식과 ④ 계산 결과, 계획서에 들어갑니다.' }));
+  }
 
   // ---- 핀 정보 칸 ----
   function linksAt(p, name) {
@@ -331,7 +398,7 @@
     if (!hasAB()) return;
     const retry = () => { const b = h('button', { class: 'ghost', type: 'button', text: '도로선 다시 받기' }); b.addEventListener('click', () => { OSM = null; osmState = ''; loadRoad(true).then(() => { measure(); render(); fitRoad(); }); }); return b; };
     if (osmState === 'loading') { box.append(h('span', { text: '오픈스트리트맵에서 도로선을 받는 중입니다. 받기 전까지는 곧게 그립니다…' })); return; }
-    if (!OSM) { box.append(h('span', { text: `도로선을 받지 못해 A·B를 곧게 이어 그렸습니다(${osmWhy || '이유 모름'}). ` }), retry()); return; }
+    if (!OSM) { box.append(h('span', { text: `도로선을 받지 못해 A·B를 곧게 이어 그렸습니다(${osmWhy || '이유 모름'}). ` }), retry()); if (osmState === 'fail' && RP && !RP.legacy) box.append(roadOkBox()); return; }
     // 찍은 점 가까이에 도로가 여럿이면 고를 수 있게(나란한 도로, 고속도로 옆 국도 등)
     const roadPick = () => {
       const c = (RP && RP.cands) || []; if (c.length < 2 && !S.roadKey) return null;
@@ -340,8 +407,8 @@
       sl.addEventListener('change', () => { S.roadKey = sl.value; sel = null; persist(); measure(); render(); fitRoad(); });
       return h('div', { class: 'roadpick' }, h('b', { class: 'small', text: '맞출 도로: ' }), sl);
     };
-    if (!RP || RP.mode !== 'road') { box.append(h('span', { text: `도로선을 받았지만 ${RP ? RP.why : '맞는 길이 없음'}. A·B를 곧게 이어 그렸습니다. ` }), retry()); const rp0 = roadPick(); if (rp0) box.append(rp0); return; }
-    box.append(h('div', {}, h('b', { text: '맞춘 도로: ' }), RP.usedLabel || '이름 없음'));
+    if (!RP || RP.mode !== 'road') { box.append(h('span', { text: `도로선을 받았지만 ${RP ? RP.why : '맞는 길이 없음'}. A·B를 곧게 이어 그렸습니다. ` }), retry()); const rp0 = roadPick(); if (rp0) box.append(rp0); if (RP && !RP.legacy) box.append(roadOkBox()); return; }
+    box.append(roadOkBox());
     const rp1 = roadPick(); if (rp1) box.append(rp1);
     const i = RP.info || {};
     const parts = [i.lanes ? `편도 ${i.lanes}차로` : '차로 수 정보 없음', i.speed ? `제한속도 ${i.speed} km/h` : '제한속도 정보 없음'];
@@ -363,7 +430,8 @@
     const box = $('pickBar'); if (!box) return; box.textContent = '';
     const aOk = isFinite(num(S.aLat)), bOk = hasAB();
     const st = (n, t, on, done) => h('span', { class: 'st' + (on ? ' on' : '') + (done ? ' done' : '') }, h('b', { text: done ? '✓' : n }), t);
-    box.append(st('1', 'A 찍기', pick === 'A', aOk && pick !== 'A'), st('2', 'B 찍기', pick === 'B', bOk), st('3', '진행 방향', pick === 'done', false));
+    const rok = bOk && roadConfirmed();
+    box.append(st('1', 'A 찍기', pick === 'A', aOk && pick !== 'A'), st('2', 'B 찍기', pick === 'B', bOk), st('3', '도로 확인', pick === 'done' && !rok, rok), st('4', '시안 고르기', rok, false));
     const msg = !M ? '지도가 없으면 아래 위도·경도·방향을 직접 넣으세요.' : pick === 'A' ? '지도에서 작업구간 한쪽 끝 A를 누르세요.' : pick === 'B' ? '작업구간 다른 끝 B를 누르세요.' : 'A·B 표시는 끌어 옮길 수 있습니다.';
     box.append(h('span', { class: 'msg small', text: msg }));
     if (bOk) {
@@ -417,7 +485,7 @@
     const ag = $('agency'); ag.placeholder = rd.agency; if (document.activeElement !== ag) ag.value = S.agency || '';
     $('areaNote').textContent = S.road === 'expressway' ? '고속도로는 지침 표의 고속도로 행(주의구간 1.5 km, 종결구간 차로당 30 m)을 적용합니다.' : '지방부·도시부에 따라 주의구간 길이가 다릅니다. 시군도 선택 시 도시부로 바뀝니다. 직접 바꿀 수 있습니다.';
     last = RB.compute(inputsOf(), G);
-    typeNote(); renderResult(); renderLaw(); drawOnMap(); extLinks(); pickBar(); workNote();
+    typeNote(); renderResult(); renderLaw(); drawOnMap(); extLinks(); pickBar(); workNote(); if (!M) renderPlans();
   }
   function workNote() {
     $('workNote').textContent = S.workSrc === 'road' ? '작업구간 길이는 지도에서 A~B를 도로 따라 잰 값입니다. 고치면 고친 값을 씁니다.' : S.workSrc === 'line' ? '작업구간 길이는 지도에서 A~B를 곧게 잰 값입니다(도로선 없음). 고치면 고친 값을 씁니다.' : '';
@@ -531,7 +599,7 @@
     const cl = { shoulder: '갓길', lane1: '1차로', lane2: '2차로', full: '전면' }[S.closure];
     R.append(h('h1', { text: '도로차단계획서' }));
     R.append(kv([['프로젝트', S.project || '-'], ['시설물', S.facility || '-'], ['점검 일시', `${S.date || '(날짜 미입력)'} ${S.t1}~${S.t2} (${S.night ? '야간' : '주간'})`],
-      ['위치', S.lat && S.lon ? `${S.lat}, ${S.lon}  https://www.openstreetmap.org/?mlat=${S.lat}&mlon=${S.lon}#map=17/${S.lat}/${S.lon}` : '(좌표 미입력)'], ['작업구간 양 끝(A·B)', hasAB() ? `A ${S.aLat}, ${S.aLon} / B ${S.bLat}, ${S.bLon} · ${dirText()}` : '(지도에서 찍지 않음)'], ['주소', S.addr || '-'],
+      ['위치', S.lat && S.lon ? `${S.lat}, ${S.lon}  https://www.openstreetmap.org/?mlat=${S.lat}&mlon=${S.lon}#map=17/${S.lat}/${S.lon}` : '(좌표 미입력)'], ['작업구간 양 끝(A·B)', hasAB() ? `A ${S.aLat}, ${S.aLon} / B ${S.bLat}, ${S.bLon} · ${dirText()}` : '(지도에서 찍지 않음)'], ['맞춘 도로', !hasAB() || !RP ? '-' : (RP.mode === 'road' ? (RP.usedLabel || '이름 없음') : '도로선 없이 곧게 그림') + (roadConfirmed() ? ' (현장 담당자 확인)' : ' (확인 안 함)')], ['주소', S.addr || '-'],
       ['도로', `${rd.label} ${S.routeName || ''} · ${S.area === 'urban' ? '도시부' : '지방부'} · 편도 ${S.lanes}차로 · 차로 폭 ${S.laneW} m · 제한속도 ${S.speed} km/h${S.aadt ? ' · 교통량 ' + f(S.aadt) + ' 대/일' : ''}`],
       ['도로관리청', S.agency || rd.agency], ['차단 방식', `${cl} 차단 · 작업구간 ${S.workLen} m${S.workSrc === 'road' ? ' (지도에서 도로 따라 잰 값)' : S.workSrc === 'line' ? ' (지도에서 곧게 잰 값)' : ''}`]]));
     if (r.ok) {

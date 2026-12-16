@@ -54,6 +54,24 @@ const assert = require('assert');
   const lastClear = calls.map((c) => c[0]).lastIndexOf('clear'); const after = calls.slice(lastClear);
   console.log('핀', after.filter((c) => c[0] === 'pin').length, '구간선', after.filter((c) => c[0] === 'path').length, '콘', after.filter((c) => c[0] === 'dot').length);
   assert.strictEqual(after.filter((c) => c[0] === 'pin').length, 4);
+  // 도로 확인 전에는 시안이 나오지 않음 → 맞아요 → 시안 4개
+  const btnOf = (id, t) => [...$(id).querySelectorAll('button')].find((b) => b.textContent === t);
+  assert(txt('planBox').includes('이 도로가 맞나요?') && !$('planBox').querySelector('.plan'), txt('planBox'));
+  assert(txt('pickBar').includes('도로 확인'), txt('pickBar'));
+  btnOf('osmInfo', '맞아요').click();
+  assert(txt('osmInfo').includes('도로 확인함: 시험대로'), txt('osmInfo'));
+  let cards = [...$('planBox').querySelectorAll('.plan')]; assert.strictEqual(cards.length, 4, '시안 4개');
+  assert(cards[0].textContent.includes('2차로 막기 (바깥 차로)') && cards[0].textContent.includes('추천'), cards[0].textContent);
+  assert(cards[2].textContent.includes('갓길만 막기') && cards[3].textContent.includes('단시간'), cards[3].textContent);
+  assert(cards[3].textContent.includes('보호차') && cards[3].textContent.includes('표 3.8'), cards[3].textContent);
+  // 3번 시안(갓길) 쓰기 → ③ 차단 방식·④ 결과에 들어감
+  [...cards[2].querySelectorAll('button')].find((b) => b.textContent === '이 시안 쓰기').click();
+  assert(txt('resBox').includes('갓길 차단'), txt('resBox').slice(0, 200));
+  assert($('closureSeg').querySelector('button.on').textContent === '갓길');
+  cards = [...$('planBox').querySelectorAll('.plan')]; assert(cards[2].textContent.includes('지금 쓰는 시안'));
+  // 1번으로 되돌림
+  [...cards[0].querySelectorAll('button')].find((b) => b.textContent === '이 시안 쓰기').click();
+  assert(txt('resBox').includes('2차로 차단'), txt('resBox').slice(0, 200));
   // 이 값 넣기 → 속도 80
   const btn = [...$('osmInfo').querySelectorAll('button')].find((b) => b.textContent === '이 값 넣기'); assert(btn, '이 값 넣기 없음'); btn.click();
   assert.strictEqual(val('speed'), '80'); assert.strictEqual(val('routeName'), '시험대로');
@@ -73,6 +91,7 @@ const assert = require('assert');
   const both = [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === '양방향'); both.click();
   const a3 = calls.slice(calls.map((c) => c[0]).lastIndexOf('clear'));
   assert.strictEqual(a3.filter((c) => c[0] === 'pin').length, 8, '양방향 핀');
+  assert(!$('planBox').querySelector('.plan'), '방향 바꾸면 다시 확인 ' + txt('planBox').slice(0,80) + ' / ' + txt('osmInfo').slice(0,80));
   // B→A
   [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'B→A로 진행').click();
   assert.strictEqual(val('workLen'), '60');
@@ -98,11 +117,13 @@ const assert = require('assert');
   [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'A·B 다시 찍기').click();
   HD.onPick(...ll(30012, -300)); HD.onPick(...ll(30012, -200)); await sleep(300);
   [...$('pickBar').querySelectorAll('button')].find((b) => b.textContent === 'A→B로 진행').click();
-  assert(txt('osmInfo').includes('맞춘 도로: 경부고속도로'), txt('osmInfo'));
+  assert(txt('osmInfo').includes('이 도로가 맞나요? 경부고속도로'), txt('osmInfo'));
   assert(txt('pinInfo').includes('도로가 2개'), txt('pinInfo'));
   const rsel = $('osmInfo').querySelector('select'); const opt = [...rsel.options].find((o) => o.text.includes('망향로'));
+  btnOf('osmInfo', '맞아요').click(); assert.strictEqual($('planBox').querySelectorAll('.plan').length, 4);
   rsel.value = opt.value; rsel.dispatchEvent(new w.Event('change'));
-  assert(txt('osmInfo').includes('맞춘 도로: 망향로'), txt('osmInfo'));
+  assert(!$('planBox').querySelector('.plan'), '도로 바꾸면 다시 확인');
+  assert(txt('osmInfo').includes('이 도로가 맞나요? 망향로'), txt('osmInfo'));
   assert(txt('osmInfo').includes('60 km/h'), txt('osmInfo'));
   assert(!errs.length, errs.join('\n'));
   console.log('화면 시험 통과');
