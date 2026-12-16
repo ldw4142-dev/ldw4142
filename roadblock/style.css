@@ -67,3 +67,24 @@ details{margin-top:8px}
 }
 .ext a.call{flex:1 1 140px;justify-content:center}
 [hidden]{display:none!important}
+/* ① 위치: 지도에서 A·B 찍기 (E안) */
+.pickbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.pickbar .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;background:#fff}
+.pickbar .st b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--line);color:#fff;justify-content:center;align-items:center;font-size:12px}
+.pickbar .st.on{border-color:var(--pri);color:var(--ink);font-weight:700}.pickbar .st.on b{background:var(--pri)}
+.pickbar .st.done b{background:#2b8a3e}
+.pickbar .msg{flex:1 1 220px}
+.pickbar .dirseg{flex:1 1 320px;margin:0}
+.pickbar .dirname{display:flex;gap:6px;align-items:center;white-space:nowrap}.pickbar .dirname select{width:auto;min-height:40px}
+.mapgrid{display:grid;gap:10px;margin:10px 0}.mapgrid .map{margin:0}
+.pininfo{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fafbfc;font-size:13.5px;align-self:start}
+.pininfo table{margin:6px 0}.pininfo th{width:72px}
+.pininfo .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pininfo .links a.call{flex:1 1 130px;justify-content:center;min-height:40px;font-size:13px}
+.pininfo .check{background:#fff3df;border:1px solid #e8c58f;border-radius:8px;padding:8px 10px;margin:8px 0}.pininfo .check ul{margin:4px 0 0;padding-left:18px}
+.pininfo .sw{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.pininfo button{margin-top:8px}
+.osminfo{margin:4px 0 8px;line-height:1.7}.osminfo button{min-height:36px;padding:4px 12px}
+.rbpin span{display:flex;width:24px;height:24px;border-radius:50%;background:#1d5b88;color:#fff;font:700 12px/1 sans-serif;justify-content:center;align-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+.rbpin.rev span{background:#5f3dc4}
+.rbab span{display:flex;width:30px;height:30px;border-radius:50%;background:#14233b;color:#fff;font:700 14px/1 sans-serif;justify-content:center;align-items:center;border:3px solid #ffd43b;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:grab}
+@media(min-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr) 340px}.mapgrid .map{height:520px}}

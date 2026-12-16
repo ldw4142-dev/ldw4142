@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const [G, LAW] = await Promise.all([fetch('rules/guideline.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('rules/law.json', { cache: 'no-cache' }).then((r) => r.json())]);
-  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed' };
+  const DEF = { project: '', facility: '', lat: '', lon: '', bearing: '90', addr: '', road: 'national', area: 'rural', routeName: '', agency: '', lanes: '2', laneW: '3.5', speed: '60', aadt: '', closure: 'lane1', night: false, date: '', t1: '09:00', t2: '11:00', workLen: '100', signGap: '', workType: 'fixed', aLat: '', aLon: '', bLat: '', bLon: '', dir: 'AB', dirName: '', workSrc: '' };
   let S = Object.assign({}, DEF, store.get('rbplan.draft.v1', {}));
   if (window.WBSITE) { WBSITE.fill(S); WBSITE.bar(S, null, () => { store.set('rbplan.draft.v1', S); location.reload(); }); WBSITE.jobLink('../'); } // 오늘 현장 값(site.js)
   let contacts = store.get('rbplan.contacts.v1', null);
@@ -29,7 +29,7 @@
     document.querySelectorAll('[data-k]').forEach((el) => {
       const k = el.dataset.k;
       el.value = S[k] ?? '';
-      const on = () => { S[k] = el.value; if (k === 'lat' || k === 'lon') moveFromInputs(); persist(); render(); };
+      const on = () => { S[k] = el.value; if ((k === 'lat' || k === 'lon' || k === 'bearing') && hasAB()) clearAB(); if (k === 'workLen') S.workSrc = 'manual'; persist(); render(); };
       el.addEventListener('input', on); el.addEventListener('change', on);
     });
   }
@@ -62,13 +62,111 @@
   let M = null; // 지도 어댑터
   const hasPos = () => isFinite(parseFloat(S.lat)) && isFinite(parseFloat(S.lon));
   const note = (t) => { $('provNote').textContent = t; };
-  function setPos(lat, lon, fromMap) {
+  const num = (v) => parseFloat(v);
+  const D2R = Math.PI / 180;
+  const distM = (a, b) => Math.hypot((b[0] - a[0]) * 111320, (b[1] - a[1]) * 111320 * Math.cos(a[0] * D2R));
+  const hasAB = () => [S.aLat, S.aLon, S.bLat, S.bLon].every((v) => isFinite(parseFloat(v)));
+  const ptA = () => [num(S.aLat), num(S.aLon)], ptB = () => [num(S.bLat), num(S.bLon)];
+  const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let pick = hasAB() ? 'done' : 'A'; // 다음에 지도를 누르면 찍을 점
+  let OSM = null, osmState = ''; // 오픈스트리트맵 도로 자료(이 화면에서만 보관)
+  let RP = null, RP2 = null, sel = null; // 진행 방향 도로선, 양방향일 때 반대 방향, 고른 구간·핀
+  const dirText = () => (S.dir === 'both' ? '양방향' : S.dir === 'BA' ? 'B→A로 진행' : 'A→B로 진행') + (S.dirName ? ' (' + S.dirName + ')' : '');
+
+  // 지도가 없을 때 검색·현재 위치로 좌표만 넣는다
+  function setPos(lat, lon) {
+    clearAB();
     S.lat = lat.toFixed(6); S.lon = lon.toFixed(6);
     document.querySelector('[data-k="lat"]').value = S.lat; document.querySelector('[data-k="lon"]').value = S.lon;
-    if (M) { M.setMarker(lat, lon, true); if (!fromMap) M.setView(lat, lon, 16); }
     persist(); render(); reverse(lat, lon);
   }
-  function moveFromInputs() { if (M && hasPos()) M.setMarker(parseFloat(S.lat), parseFloat(S.lon), true); }
+  function goTo(lat, lon) {
+    if (!M) { setPos(lat, lon); return; }
+    M.setView(lat, lon, 17);
+    if (!hasAB()) { pick = 'A'; pickBar(); }
+  }
+  function clearAB() {
+    S.aLat = S.aLon = S.bLat = S.bLon = '';
+    if (S.workSrc === 'road' || S.workSrc === 'line') S.workSrc = 'manual';
+    pick = 'A'; RP = RP2 = null; sel = null;
+    if (M) { M.ab('A', null); M.ab('B', null); }
+  }
+  function onPick(la, lo) {
+    if (pick === 'A') {
+      S.aLat = la.toFixed(6); S.aLon = lo.toFixed(6); S.bLat = S.bLon = ''; pick = 'B'; sel = null; RP = RP2 = null; persist();
+      if (M) { M.clear(); M.ab('B', null); M.ab('A', [la, lo]); }
+      pickBar(); showInfo(); showOsm(); return;
+    }
+    if (pick === 'B') { S.bLat = la.toFixed(6); S.bLon = lo.toFixed(6); pick = 'done'; if (M) M.ab('B', [la, lo]); abChanged(true); }
+    // A·B를 다 찍은 뒤의 지도 누르기는 아무것도 바꾸지 않는다(구간·핀 누르기와 헷갈리지 않게)
+  }
+  function onAB(which, la, lo) {
+    const k = which === 'A' ? 'a' : 'b'; S[k + 'Lat'] = la.toFixed(6); S[k + 'Lon'] = lo.toFixed(6);
+    if (hasAB()) { pick = 'done'; abChanged(false); } else persist();
+  }
+  async function abChanged(fit) {
+    sel = null; persist(); measure(); render();
+    await loadRoad(); measure(); render(); if (fit) fitRoad();
+    if (hasPos()) reverse(num(S.lat), num(S.lon));
+  }
+  // A·B 사이 길이를 재서 작업구간 길이·가운데 좌표·방향을 채운다
+  function measure() {
+    computeRoad(); if (!RP || RP.legacy) return;
+    S.workLen = String(Math.max(1, Math.round(RP.ab))); S.workSrc = RP.mode === 'road' ? 'road' : 'line';
+    const mid = RBPath.pointAt(RP, RP.ab / 2, 0);
+    S.lat = mid[0].toFixed(6); S.lon = mid[1].toFixed(6); S.bearing = String(Math.round(RBPath.headingDeg(RP, RP.ab / 2)) % 360);
+    ['lat', 'lon', 'bearing', 'workLen'].forEach((k) => { const el = document.querySelector(`[data-k="${k}"]`); if (el) el.value = S[k]; });
+    persist();
+  }
+  const upNeed = (r) => (r ? r.C + r.T + r.B : 1500) + 60;
+  function computeRoad() {
+    RP = RP2 = null;
+    const r = last && last.ok ? last : null;
+    if (!hasAB()) {
+      // 예전 방식(가운데 좌표 + 방향): 곧게 그린다
+      if (!hasPos() || !r) return;
+      const la = num(S.lat), lo = num(S.lon), b = (num(S.bearing) || 0) * D2R;
+      const at = (d) => [la + d * Math.cos(b) / 111320, lo + d * Math.sin(b) / (111320 * Math.cos(la * D2R))];
+      RP = RBPath.make(null, at(-r.W / 2), at(r.W / 2), upNeed(r), r.Tm + 60); RP.legacy = true; return;
+    }
+    const ab0 = distM(ptA(), ptB());
+    const dn = (r ? r.Tm + Math.max(0, r.W - ab0) : 100) + 60;
+    const [p, q] = S.dir === 'BA' ? [ptB(), ptA()] : [ptA(), ptB()];
+    const data = OSM ? OSM.data : null;
+    RP = RBPath.make(data, p, q, upNeed(r), dn);
+    if (S.dir === 'both') RP2 = RBPath.make(data, q, p, upNeed(r), dn);
+  }
+  // 오픈스트리트맵 도로선(키 없음). 받지 못하면 곧은 선으로 그린다.
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  function needRadius() {
+    const r = last && last.ok ? last : null; const a = ptA(), b = ptB();
+    return Math.min(3000, Math.round(Math.max(upNeed(r), r ? r.Tm + r.W : 200) + distM(a, b) / 2 + 300));
+  }
+  async function loadRoad(force) {
+    if (!hasAB()) return;
+    const a = ptA(), b = ptB(), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], rad = needRadius();
+    if (!force && OSM && distM(c, OSM.c) + rad <= OSM.r) return;
+    if (osmState === 'loading') return;
+    osmState = 'loading'; showOsm();
+    const q = RBPath.query(c[0], c[1], rad);
+    for (const ep of OVERPASS) {
+      try {
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+        const res = await fetch(ep + '?data=' + encodeURIComponent(q), { signal: ctl.signal }); clearTimeout(t);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        OSM = { c, r: rad, data: await res.json() }; osmState = 'ok'; return;
+      } catch (e) { /* 다음 서버 */ }
+    }
+    if (OSM && distM(c, OSM.c) < OSM.r - 300) OSM.tried = rad; // 받아 둔 자료가 이 자리를 덮으면 그대로 쓴다
+    else OSM = null;
+    osmState = OSM ? 'ok' : 'fail';
+  }
+  function fitRoad() {
+    if (!M || !RP || !last || !last.ok) return;
+    const s0 = last.C + last.T + last.B; let pts = RBPath.offsetPath(RP, -s0, last.total - s0, 0, 50);
+    if (RP2) pts = pts.concat(RBPath.offsetPath(RP2, -s0, last.total - s0, 0, 50));
+    M.fit(pts);
+  }
   async function reverse(lat, lon) {
     let a = '';
     try { if (M && M.reverse) a = await M.reverse(lat, lon); } catch (e) { /* 다음 방법 */ }
@@ -78,31 +176,151 @@
   async function makeMap(prov) {
     const box = $('map'); box.textContent = '';
     const init = { lat: hasPos() ? parseFloat(S.lat) : 36.5, lon: hasPos() ? parseFloat(S.lon) : 127.9, zoom: hasPos() ? 16 : 7 };
-    const hd = { onPick: (la, lo) => setPos(la, lo, true), onFail: (m) => fallback(m) };
+    const hd = { onPick, onAB, onFail: (m) => fallback(m) };
     return RBMaps.create(prov, K, box, init, hd);
   }
   async function fallback(reason) {
     note(`${PNAME[K.provider]}를 쓰지 못해 OpenStreetMap으로 대체했습니다: ${reason}`);
     try { M = await makeMap('osm'); afterMap(); } catch (e) { M = null; mapFail(); }
   }
-  function mapFail() { const box = $('map'); box.textContent = ''; box.append(h('p', { class: 'muted small mapmsg', text: '지도를 불러오지 못했습니다(인터넷 연결 확인). 위도·경도를 직접 입력해도 계산과 계획서는 그대로 됩니다.' })); }
-  function afterMap() { if (hasPos()) M.setMarker(parseFloat(S.lat), parseFloat(S.lon), true); drawOnMap(); }
+  function mapFail() { const box = $('map'); box.textContent = ''; box.append(h('p', { class: 'muted small mapmsg', text: '지도를 불러오지 못했습니다(인터넷 연결 확인). 위도·경도를 직접 입력해도 계산과 계획서는 그대로 됩니다.' })); pickBar(); }
+  function afterMap() {
+    pickBar(); drawOnMap();
+    if (hasAB()) loadRoad().then(() => { render(); fitRoad(); });
+  }
   async function initMap() {
     const prov = K.provider || 'osm';
     const key = { vworld: K.vkey, kakao: K.kakao, naver: K.naver }[prov];
     if (prov !== 'osm' && !key) { note(`${PNAME[prov]} 키가 없어 OpenStreetMap을 씁니다.`); try { M = await makeMap('osm'); afterMap(); } catch (e) { mapFail(); } return; }
     try { M = await makeMap(prov); note(`지도: ${PNAME[prov]}`); afterMap(); } catch (e) { await fallback(e.message); }
   }
+
+  // 닫는 차로의 가로 위치(진행 방향 오른쪽 +, m). 양방향 길의 도로선은 가운데선, 일방통행 길은 그 차도 가운데로 본다.
+  function laneOffsets(rp) {
+    const n = Math.max(1, parseInt(S.lanes, 10) || 1), w = num(S.laneW) || 3.5;
+    const base = rp.info && rp.info.oneway ? -n * w / 2 : 0;
+    let c, openRight = false, half = w / 2;
+    if (S.closure === 'shoulder') { c = base + n * w + 1; half = 1; }
+    else if (S.closure === 'full') c = base + n * w / 2;
+    else { const k = S.closure === 'lane2' ? 2 : 1; c = base + (k - 0.5) * w; openRight = k < n; }
+    const sg = openRight ? 1 : -1;
+    return { c, near: c + sg * half, far: c - sg * half, edge: base + n * w + 2.5 };
+  }
   const SEGCOL = { caution: '#e0a800', taper: '#e8590c', buffer: '#d6336c', work: '#c92a2a', term: '#e8590c' };
+  function drawOne(rp, tag) {
+    const r = last, s0 = r.C + r.T + r.B, o = laneOffsets(rp), P = RBPath;
+    M.path(P.offsetPath(rp, -s0 - 40, r.total - s0 + 40, 0, 10), '#6c757d', 2, '', null, true);
+    r.segments.forEach((x) => M.path(P.offsetPath(rp, x.from - s0, x.to - s0, o.c, 5), SEGCOL[x.id] || '#555', 7, `${tag}${x.name} ${f(x.to - x.from)} m`, () => select({ t: 'zone', id: x.id, tag })));
+    const T = r.segments.find((x) => x.id === 'taper'), E = r.segments.find((x) => x.id === 'term');
+    (r.items || []).forEach((it) => {
+      if (it.k === 'sign') return;
+      let off = o.near;
+      if (it.k === 'taper' && T) off = o.far + (o.near - o.far) * (it.s - T.from) / ((T.to - T.from) || 1);
+      if (it.k === 'term' && E) off = o.near + (o.far - o.near) * (it.s - E.from) / ((E.to - E.from) || 1);
+      M.dot(P.pointAt(rp, it.s - s0, off), 'cone');
+    });
+    r.signPlan.list.forEach((x, i) => M.pin(P.pointAt(rp, x.s - s0, o.edge), String(i + 1), tag ? 'sign rev' : 'sign', `${tag}${i + 1}. ${x.name} · 완화구간 시점 전방 ${f(x.d)} m`, () => select({ t: 'sign', i, tag })));
+  }
   function drawOnMap() {
-    if (!M) return; M.clear();
-    const la = parseFloat(S.lat), lo = parseFloat(S.lon);
-    if (!last || !last.ok || !isFinite(la) || !isFinite(lo)) return;
-    const b = (parseFloat(S.bearing) || 0) * Math.PI / 180;
-    const mid = last.C + last.T + last.B + last.W / 2; // 핀 = 작업구간 중심
-    const pt = (s) => { const d = s - mid; return [la + d * Math.cos(b) / 111320, lo + d * Math.sin(b) / (111320 * Math.cos(la * Math.PI / 180))]; };
-    last.segments.forEach((sg) => M.line(pt(sg.from), pt(sg.to), SEGCOL[sg.id] || '#555', 7, `${sg.name} ${f(sg.to - sg.from)} m`));
-    (last.items || []).forEach((it) => M.dot(pt(it.s), it.k === 'sign' ? 'sign' : 'cone'));
+    if (!M) return;
+    try {
+      M.clear(); computeRoad();
+      if (hasAB()) { M.ab('A', ptA()); M.ab('B', ptB()); } else if (pick !== 'B') { M.ab('A', null); M.ab('B', null); }
+      if (last && last.ok && RP) { drawOne(RP, ''); if (RP2) drawOne(RP2, '반대 방향 '); }
+    } catch (e) { note('지도에 그리지 못했습니다: ' + e.message); }
+    showInfo(); showOsm();
+    if (hasAB() && OSM && osmState === 'ok' && last && last.ok) { const need = needRadius(); if (need > OSM.r && !(OSM.tried >= need)) loadRoad().then(render); }
+  }
+  function select(o) { sel = o; showInfo(); }
+
+  // ---- 핀 정보 칸 ----
+  function linksAt(p, name) {
+    const la = p[0].toFixed(6), lo = p[1].toFixed(6), nm = encodeURIComponent(String(name).replace(/,/g, ' '));
+    const a = (href, text, blank) => h('a', { class: 'call', href, target: blank ? '_blank' : null, rel: blank ? 'noopener' : null, text });
+    return [h('div', { class: 'links' },
+      a(`https://map.kakao.com/link/map/${nm},${la},${lo}`, '카카오맵에서 보기', true),
+      a(`https://map.kakao.com/link/roadview/${la},${lo}`, '카카오 로드뷰', true),
+      MOBILE ? a(`nmap://place?lat=${la}&lng=${lo}&name=${nm}&appname=${encodeURIComponent(location.origin)}`, '네이버 지도 앱에서 보기') : null),
+    h('p', { class: 'small muted' }, MOBILE ? '' : '네이버 지도는 폰 앱으로만 열 수 있습니다(PC용 공식 연결 주소 안내 없음). ', '카카오 연결 주소 형식은 ', h('span', { class: 'chip todo', text: '확인 필요' }))];
+  }
+  function showInfo() {
+    const box = $('pinInfo'); if (!box) return; box.textContent = '';
+    const r = last && last.ok ? last : null;
+    if (!hasAB() && !(RP && RP.legacy)) {
+      box.append(h('b', { text: '지도에서 작업구간 양 끝을 찍으세요' }), h('ol', { class: 'small' }, h('li', { text: '작업구간 한쪽 끝 A를 누릅니다.' }), h('li', { text: '다른 끝 B를 누릅니다.' }), h('li', { text: '차가 가는 방향(A→B, B→A, 양방향)과 하행·상행을 고릅니다.' })),
+        h('p', { class: 'small muted', text: '지침 표 값으로 주의·완화·완충·종결 구간과 표지 위치를 도로를 따라 그립니다. 구간이나 번호 핀을 누르면 길이와 근거가 여기 나옵니다.' }));
+      return;
+    }
+    if (!r || !RP) { box.append(h('p', { class: 'small muted', text: '계산에 필요한 값이 없어 그리지 못했습니다(④ 계산 결과 확인).' })); return; }
+    const s0 = r.C + r.T + r.B; const rp = sel && sel.tag && RP2 ? RP2 : RP;
+    const fd = (d) => (Math.abs(d) < 0.5 ? '시점' : d < 0 ? `뒤 ${f(-d)} m` : `앞 ${f(d)} m`);
+    const head = (S.dirName ? S.dirName + ' · ' : '') + (sel && sel.tag ? '반대 방향' : dirText());
+    if (sel && sel.t === 'zone') {
+      const x = r.segments.find((z) => z.id === sel.id); if (x) {
+        box.append(h('div', { class: 'small muted', text: head }), h('b', null, h('i', { class: 'sw', style: 'background:' + (SEGCOL[x.id] || '#555') }), x.name),
+          h('table', null, h('tr', null, h('th', { text: '길이' }), h('td', { text: f(x.to - x.from) + ' m' })), h('tr', null, h('th', { text: '위치' }), h('td', { text: `작업구간 시점에서 ${fd(x.from - s0)} ~ ${fd(x.to - s0)}` })), h('tr', null, h('th', { text: '근거' }), h('td', { text: x.basis }))),
+          ...linksAt(RBPath.pointAt(rp, (x.from + x.to) / 2 - s0, 0), `${x.name}`));
+      }
+    } else if (sel && sel.t === 'sign') {
+      const x = r.signPlan.list[sel.i]; if (x) {
+        const rows = [['위치', `완화구간 시점 전방 ${f(x.d)} m`], ['표지 간격', `${r.signPlan.gap} m`], ['근거', r.signPlan.basis]];
+        if (/전용/.test(x.name)) rows.push(['규제표지', r.signPlan.reg.text]);
+        box.append(h('div', { class: 'small muted', text: head }), h('b', { text: `${sel.i + 1}. ${x.name}` }), h('table', null, rows.map(([a, b]) => h('tr', null, h('th', { text: a }), h('td', { text: b })))),
+          ...linksAt(RBPath.pointAt(rp, x.s - s0, 0), `${sel.i + 1}번 표지`));
+      }
+    } else {
+      const src = RP.legacy ? '좌표와 방향으로 곧게 그림' : RP.mode === 'road' ? '도로 따라 잰 A~B ' + f(RP.ab) + ' m' : '곧게 잰 A~B ' + f(RP.ab) + ' m';
+      box.append(h('div', { class: 'small muted', text: head }), h('b', { text: `차단 전체 ${f(r.total)} m · 작업구간 ${f(r.W)} m` }), h('p', { class: 'small', text: src + '. 구간이나 번호 핀을 누르면 길이와 근거가 여기 나옵니다.' }));
+      const chk = [];
+      if (!RP.legacy && RP.mode !== 'road') chk.push('도로선을 쓰지 못해 곧게 그렸습니다: ' + RP.why + '.');
+      if (RP.mode === 'road' && RP.why) chk.push(RP.why + '.');
+      if (RP.mode === 'road' && Math.max(RP.snapA, RP.snapB) > 12) chk.push(`찍은 점이 도로선에서 최대 ${f(Math.max(RP.snapA, RP.snapB))} m 떨어져 가까운 도로에 맞췄습니다. 맞는 도로인지 보세요.`);
+      if (hasAB() && S.workSrc === 'manual' && Math.abs(r.W - RP.ab) > 2) chk.push(`작업구간 길이 입력값 ${f(r.W)} m가 지도에서 잰 A~B ${f(RP.ab)} m와 다릅니다. 그림은 입력값으로 그렸습니다.`);
+      if (S.dir === 'both') chk.push('양방향은 반대 방향도 같은 차로 수·제한속도·차단 차로로 그렸습니다. 반대 방향 조건이 다르면 따로 계산하세요.');
+      chk.push('주의구간이나 작업구간 안에 교차로·진출입로가 있으면 지침 3.2.1 다에 따라 현장 여건에 맞게 조정합니다(쪽 번호 원문 미대조).');
+      box.append(h('div', { class: 'check' }, h('b', { class: 'small', text: '확인할 곳' }), h('ul', { class: 'small' }, chk.map((m) => h('li', { text: m })))));
+      box.append(...linksAt([num(S.lat), num(S.lon)], S.facility || '작업구간'));
+    }
+    if (sel) { const bk = h('button', { class: 'ghost', type: 'button', text: '전체 요약 보기' }); bk.addEventListener('click', () => select(null)); box.append(bk); }
+  }
+  function showOsm() {
+    const box = $('osmInfo'); if (!box) return; box.textContent = '';
+    if (!hasAB()) return;
+    const retry = () => { const b = h('button', { class: 'ghost', type: 'button', text: '도로선 다시 받기' }); b.addEventListener('click', () => { OSM = null; osmState = ''; loadRoad(true).then(() => { measure(); render(); fitRoad(); }); }); return b; };
+    if (osmState === 'loading') { box.append(h('span', { text: '오픈스트리트맵에서 도로선을 받는 중입니다…' })); return; }
+    if (!OSM) { box.append(h('span', { text: '도로선을 받지 못해 A·B를 곧게 이어 그렸습니다(인터넷 또는 오픈스트리트맵 서버 확인). ' }), retry()); return; }
+    if (!RP || RP.mode !== 'road') { box.append(h('span', { text: `도로선을 받았지만 ${RP ? RP.why : '맞는 길이 없음'}. A·B를 곧게 이어 그렸습니다. ` }), retry()); return; }
+    const i = RP.info || {};
+    const parts = [i.lanes ? `편도 ${i.lanes}차로` : '차로 수 정보 없음', i.speed ? `제한속도 ${i.speed} km/h` : '제한속도 정보 없음'];
+    const nm = [i.ref ? '노선번호 ' + i.ref : '', i.name || ''].filter(Boolean).join(' · ');
+    box.append(h('b', { text: '오픈스트리트맵 도로 정보: ' }), parts.join(' · ') + (nm ? ' · ' + nm : ''), h('span', { class: 'chip todo', text: '확인 필요' }));
+    const diff = (i.lanes && String(i.lanes) !== String(S.lanes)) || (i.speed && String(i.speed) !== String(S.speed));
+    if (diff) {
+      const b = h('button', { class: 'ghost', type: 'button', text: '이 값 넣기' });
+      b.addEventListener('click', () => {
+        if (i.lanes) S.lanes = String(i.lanes); if (i.speed) S.speed = String(i.speed); if (!S.routeName && (i.name || i.ref)) S.routeName = i.name || i.ref;
+        ['lanes', 'speed', 'routeName'].forEach((k) => { const el = document.querySelector(`[data-k="${k}"]`); if (el) el.value = S[k]; });
+        persist(); render();
+      });
+      box.append(' ', b);
+    }
+    box.append(h('div', { class: 'muted', text: '국내 오픈스트리트맵 자료는 비어 있거나 틀릴 수 있습니다. 현장이나 도로대장으로 확인하고 넣으세요. 도로선 © OpenStreetMap 기여자(ODbL).' }));
+  }
+  function pickBar() {
+    const box = $('pickBar'); if (!box) return; box.textContent = '';
+    const aOk = isFinite(num(S.aLat)), bOk = hasAB();
+    const st = (n, t, on, done) => h('span', { class: 'st' + (on ? ' on' : '') + (done ? ' done' : '') }, h('b', { text: done ? '✓' : n }), t);
+    box.append(st('1', 'A 찍기', pick === 'A', aOk && pick !== 'A'), st('2', 'B 찍기', pick === 'B', bOk), st('3', '진행 방향', pick === 'done', false));
+    const msg = !M ? '지도가 없으면 아래 위도·경도·방향을 직접 넣으세요.' : pick === 'A' ? '지도에서 작업구간 한쪽 끝 A를 누르세요.' : pick === 'B' ? '작업구간 다른 끝 B를 누르세요.' : 'A·B 표시는 끌어 옮길 수 있습니다.';
+    box.append(h('span', { class: 'msg small', text: msg }));
+    if (bOk) {
+      const seg = h('div', { class: 'seg dirseg' });
+      [['AB', 'A→B로 진행'], ['BA', 'B→A로 진행'], ['both', '양방향']].forEach(([v, t]) => { const b = h('button', { type: 'button', class: S.dir === v ? 'on' : '', text: t }); b.addEventListener('click', () => { S.dir = v; sel = null; measure(); render(); }); seg.append(b); });
+      const nm = h('select', { 'aria-label': '진행 방향 이름' }); [['', '방향 이름 없음'], ['하행', '하행'], ['상행', '상행']].forEach(([v, t]) => { const o = h('option', { value: v, text: t }); if (S.dirName === v) o.selected = true; nm.append(o); });
+      nm.addEventListener('change', () => { S.dirName = nm.value; persist(); showInfo(); });
+      box.append(seg, h('label', { class: 'dirname' }, '그린 방향 이름', nm));
+    }
+    if (aOk) { const b = h('button', { class: 'ghost', type: 'button', text: 'A·B 다시 찍기' }); b.addEventListener('click', () => { clearAB(); persist(); render(); }); box.append(b); }
   }
   async function nominatim(q) {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=6&q=${encodeURIComponent(q)}`);
@@ -115,11 +333,11 @@
     if (!list.length) { try { list = await nominatim(q); } catch (e) { box.textContent = ''; box.append(h('p', { class: 'small muted mapmsg', text: '주소 검색에 실패했습니다(인터넷 연결 확인). 지도를 눌러 핀을 찍거나 좌표를 입력하세요.' })); return; } }
     box.textContent = '';
     if (!list.length) { box.append(h('p', { class: 'small muted mapmsg', text: '검색 결과가 없습니다. 주소를 더 자세히 쓰거나 지도를 눌러 핀을 찍으세요.' })); return; }
-    list.forEach((x) => { const bt = h('button', { type: 'button', text: x.name }); bt.addEventListener('click', () => { box.hidden = true; setPos(x.lat, x.lon); }); box.append(bt); });
+    list.forEach((x) => { const bt = h('button', { type: 'button', text: x.name }); bt.addEventListener('click', () => { box.hidden = true; goTo(x.lat, x.lon); }); box.append(bt); });
   }
   function gps() {
     if (!navigator.geolocation) { alert('이 기기는 위치 확인을 지원하지 않습니다.'); return; }
-    navigator.geolocation.getCurrentPosition((p) => setPos(p.coords.latitude, p.coords.longitude), () => alert('현재 위치를 가져오지 못했습니다. 위치 권한을 확인하세요.'), { enableHighAccuracy: true, timeout: 15000 });
+    navigator.geolocation.getCurrentPosition((p) => goTo(p.coords.latitude, p.coords.longitude), () => alert('현재 위치를 가져오지 못했습니다. 위치 권한을 확인하세요.'), { enableHighAccuracy: true, timeout: 15000 });
   }
   // 지도 앱 열기(길 안내). 키 없이 쓰는 앱 연결 주소.
   function extLinks() {
@@ -146,7 +364,10 @@
     const ag = $('agency'); ag.placeholder = rd.agency; if (document.activeElement !== ag) ag.value = S.agency || '';
     $('areaNote').textContent = S.road === 'expressway' ? '고속도로는 지침 표의 고속도로 행(주의구간 1.5 km, 종결구간 차로당 30 m)을 적용합니다.' : '지방부·도시부에 따라 주의구간 길이가 다릅니다. 시군도 선택 시 도시부로 바뀝니다. 직접 바꿀 수 있습니다.';
     last = RB.compute(inputsOf(), G);
-    typeNote(); renderResult(); renderLaw(); drawOnMap(); extLinks();
+    typeNote(); renderResult(); renderLaw(); drawOnMap(); extLinks(); pickBar(); workNote();
+  }
+  function workNote() {
+    $('workNote').textContent = S.workSrc === 'road' ? '작업구간 길이는 지도에서 A~B를 도로 따라 잰 값입니다. 고치면 고친 값을 씁니다.' : S.workSrc === 'line' ? '작업구간 길이는 지도에서 A~B를 곧게 잰 값입니다(도로선 없음). 고치면 고친 값을 씁니다.' : '';
   }
   function renderResult() {
     const box = $('resBox'); box.textContent = '';
@@ -244,7 +465,7 @@
     if (!keys.length) { box.append(h('p', { class: 'small muted', text: '저장한 계획이 없습니다.' })); return; }
     keys.sort().forEach((k) => {
       const ld = h('button', { class: 'ghost', type: 'button', text: '불러오기' }); const rm = h('button', { class: 'danger', type: 'button', text: '삭제' });
-      ld.addEventListener('click', () => { S = Object.assign({}, DEF, all[k]); persist(); bindFields(); segs(); moveFromInputs(); if (M && hasPos()) M.setView(parseFloat(S.lat), parseFloat(S.lon), 16); render(); box.hidden = true; });
+      ld.addEventListener('click', () => { S = Object.assign({}, DEF, all[k]); persist(); bindFields(); segs(); pick = hasAB() ? 'done' : 'A'; OSM = null; osmState = ''; sel = null; if (M) { M.ab('A', null); M.ab('B', null); } if (M && hasPos()) M.setView(parseFloat(S.lat), parseFloat(S.lon), 16); render(); box.hidden = true; if (hasAB()) loadRoad().then(() => { render(); fitRoad(); }); });
       rm.addEventListener('click', () => { if (confirm(`'${k}' 계획을 삭제할까요?`)) { delete all[k]; store.set('rbplan.plans.v1', all); listPlans(); } });
       box.append(h('div', { class: 'pl' }, h('span', { text: k + (all[k].savedAt ? '  (' + all[k].savedAt.slice(0, 10) + ')' : '') }), ld, rm));
     });
@@ -257,9 +478,9 @@
     const cl = { shoulder: '갓길', lane1: '1차로', lane2: '2차로', full: '전면' }[S.closure];
     R.append(h('h1', { text: '도로차단계획서' }));
     R.append(kv([['프로젝트', S.project || '-'], ['시설물', S.facility || '-'], ['점검 일시', `${S.date || '(날짜 미입력)'} ${S.t1}~${S.t2} (${S.night ? '야간' : '주간'})`],
-      ['위치', S.lat && S.lon ? `${S.lat}, ${S.lon}  https://www.openstreetmap.org/?mlat=${S.lat}&mlon=${S.lon}#map=17/${S.lat}/${S.lon}` : '(좌표 미입력)'], ['주소', S.addr || '-'],
+      ['위치', S.lat && S.lon ? `${S.lat}, ${S.lon}  https://www.openstreetmap.org/?mlat=${S.lat}&mlon=${S.lon}#map=17/${S.lat}/${S.lon}` : '(좌표 미입력)'], ['작업구간 양 끝(A·B)', hasAB() ? `A ${S.aLat}, ${S.aLon} / B ${S.bLat}, ${S.bLon} · ${dirText()}` : '(지도에서 찍지 않음)'], ['주소', S.addr || '-'],
       ['도로', `${rd.label} ${S.routeName || ''} · ${S.area === 'urban' ? '도시부' : '지방부'} · 편도 ${S.lanes}차로 · 차로 폭 ${S.laneW} m · 제한속도 ${S.speed} km/h${S.aadt ? ' · 교통량 ' + f(S.aadt) + ' 대/일' : ''}`],
-      ['도로관리청', S.agency || rd.agency], ['차단 방식', `${cl} 차단 · 작업구간 ${S.workLen} m`]]));
+      ['도로관리청', S.agency || rd.agency], ['차단 방식', `${cl} 차단 · 작업구간 ${S.workLen} m${S.workSrc === 'road' ? ' (지도에서 도로 따라 잰 값)' : S.workSrc === 'line' ? ' (지도에서 곧게 잰 값)' : ''}`]]));
     if (r.ok) {
       const sec = h('div', null, h('h3', { text: '차단 구간과 안전시설 (지침 표 기준 계산값)' }));
       const t = h('table', null, h('tr', null, h('th', { text: '구간' }), h('th', { class: 'n', text: '길이(m)' }), h('th', { text: '근거' })));

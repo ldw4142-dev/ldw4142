@@ -25,25 +25,29 @@
     <div id="plans" hidden></div>
   </section>
 
-  <div class="cols">
-  <div class="colA">
   <section id="sMap">
-    <h2>① 위치</h2>
+    <h2>① 위치: 지도에서 작업구간 양 끝 A·B 찍기</h2>
     <div class="row">
       <input id="q" placeholder="주소·시설물 검색 (예: 동두천시 ○○교)" aria-label="주소 검색">
       <button class="primary" id="qBtn">검색</button>
       <button class="ghost" id="gpsBtn" aria-label="현재 위치">현재 위치</button>
     </div>
     <div id="hits" class="hits" hidden></div>
-    <div id="map" class="map"><p class="muted small mapmsg">지도를 불러오는 중…</p></div>
+    <div id="pickBar" class="pickbar"></div>
+    <div class="mapgrid">
+      <div id="map" class="map"><p class="muted small mapmsg">지도를 불러오는 중…</p></div>
+      <aside id="pinInfo" class="pininfo"></aside>
+    </div>
+    <div id="osmInfo" class="osminfo small"></div>
     <div class="fields">
-      <label>위도 <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
+      <label>위도 (작업구간 가운데) <input data-k="lat" inputmode="decimal" placeholder="37.5665"></label>
       <label>경도 <input data-k="lon" inputmode="decimal" placeholder="126.9780"></label>
       <label>도로 방향 (°, 북=0 동=90) <input data-k="bearing" inputmode="numeric" placeholder="90"></label>
     </div>
+    <p class="small muted">A·B를 찍으면 위도·경도·방향은 자동으로 채워집니다. 직접 고치면 찍은 A·B는 지우고 그 좌표와 방향으로 곧게 그립니다.</p>
     <div class="muted small" id="addr"></div>
     <div class="row ext"><a class="call off" id="extNaver" href="#">네이버지도 길찾기</a><a class="call off" id="extKakao" href="#">카카오맵 길찾기</a></div>
-    <p class="small muted">핀 좌표를 앱에 넘겨 현장까지 길 안내를 받습니다. 앱이 없으면 열리지 않을 수 있습니다.</p>
+    <p class="small muted">작업구간 가운데 좌표를 앱에 넘겨 현장까지 길 안내를 받습니다. 앱이 없으면 열리지 않을 수 있습니다.</p>
     <details><summary class="small">지도 설정 (카카오·네이버·브이월드 키)</summary>
       <label>지도 <select id="prov"><option value="osm">OpenStreetMap (키 없음)</option><option value="vworld">브이월드</option><option value="kakao">카카오맵</option><option value="naver">네이버 지도</option></select></label>
       <div class="fields">
@@ -62,6 +66,9 @@
     </details>
   </section>
 
+
+  <div class="cols">
+  <div class="colA">
   <section id="sRoad">
     <h2>② 도로 정보</h2>
     <div class="seg" id="roadSeg"></div>
@@ -90,6 +97,7 @@
       <label>작업구간 길이 (m) <input data-k="workLen" inputmode="numeric"></label>
       <label>표지 간격 (m) — 비우면 지침 표 3.3 값 <input data-k="signGap" inputmode="numeric" placeholder="표 3.3 자동"></label>
     </div>
+    <p class="small muted" id="workNote"></p>
   </section>
   </div>
 
@@ -126,6 +134,7 @@
 <script src="../site.js"></script>
 <script src="engine.js"></script>
 <script src="maps.js"></script>
+<script src="roadpath.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
