@@ -12,14 +12,24 @@
   });
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pinEl = (label, cls, big) => { const d = document.createElement('div'); d.className = (big ? 'rbab ' : 'rbpin ') + (cls || ''); const sp = document.createElement('span'); sp.textContent = label; d.append(sp); return d; };
-  const loadCss = (href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); };
+  // 지도 모양 파일(css)을 다 받은 뒤에 지도를 만든다. 못 받아도 5초 뒤 진행.
+  const loadCss = (href) => new Promise((res) => {
+    if ([...document.styleSheets].some((x) => x.href === href)) return res();
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href;
+    const t = setTimeout(res, 5000); l.onload = l.onerror = () => { clearTimeout(t); res(); };
+    document.head.append(l);
+  });
+  // 지도를 누르거나 끌 때 브라우저가 지도 칸으로 화면을 끌어 올리지 않게, 지도 칸에 포커스가 갈 때 화면 이동을 막는다.
+  const noScrollFocus = (c) => { const f = HTMLElement.prototype.focus; c.focus = function (o) { f.call(this, Object.assign({ preventScroll: true }, o || {})); }; };
 
   // ---- Leaflet (OSM, 브이월드) ----
   async function leafletMap(kind, K, el, init, h) {
-    if (!root.L) { loadCss('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'); await loadScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'); }
+    if (!root.L) await Promise.all([loadCss('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'), loadScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js')]);
     if (!root.L) throw new Error('Leaflet을 불러오지 못함');
     const url = kind === 'vworld' ? `https://api.vworld.kr/req/wmts/1.0.0/${encodeURIComponent(K.vkey)}/Base/{z}/{y}/{x}.png` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const map = L.map(el).setView([init.lat, init.lon], init.zoom);
+    el.textContent = '';
+    const map = L.map(el, { dragging: true, inertia: true }).setView([init.lat, init.lon], init.zoom);
+    noScrollFocus(map.getContainer());
     L.tileLayer(url, { maxZoom: 19, attribution: kind === 'vworld' ? '© 국토교통부 브이월드' : '© OpenStreetMap' }).addTo(map);
     const marker = L.marker([init.lat, init.lon], { opacity: 0, interactive: false }).addTo(map); // 예전 한 점 표시(지금은 A·B 표시를 씀)
     const layer = L.layerGroup().addTo(map); const abm = {};
@@ -36,14 +46,14 @@
         if (tip) l.bindTooltip(tip, { sticky: true }); if (onClick) l.on('click', onClick);
       },
       pin: (p, label, cls, tip, onClick) => {
-        const m = L.marker(p, { icon: L.divIcon({ className: 'rbpin ' + (cls || ''), html: '<span>' + esc(label) + '</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(layer);
+        const m = L.marker(p, { keyboard: false, icon: L.divIcon({ className: 'rbpin ' + (cls || ''), html: '<span>' + esc(label) + '</span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(layer);
         if (tip) m.bindTooltip(tip); if (onClick) m.on('click', onClick);
       },
       ab: (which, p) => {
         const m = abm[which];
         if (!p) { if (m) { map.removeLayer(m); delete abm[which]; } return; }
         if (m) { m.setLatLng(p); return; }
-        abm[which] = L.marker(p, { draggable: true, zIndexOffset: 1000, icon: L.divIcon({ className: 'rbab', html: '<span>' + which + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
+        abm[which] = L.marker(p, { draggable: true, keyboard: false, autoPanOnFocus: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'rbab', html: '<span>' + which + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
         abm[which].on('dragend', () => { const q = abm[which].getLatLng(); if (h.onAB) h.onAB(which, q.lat, q.lng); });
       },
       fit: (pts) => { if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 17 }); }

@@ -155,6 +155,7 @@
     const g = r.geom, padL = 8, padR = 8, padT = 14, padB = 18;
     const wM = to - from, hM = g.Wd + g.S + 2.5;
     const sx = (W - padL - padR) / wM, sy = Math.min((H - padT - padB) / hM, sx * 6);
+    H = Math.min(H, Math.ceil(padT + hM * sy + padB + 6)); // 길이가 길어 납작해지면 아래 빈칸을 줄인다
     const X = (s) => padL + (s - from) * sx, Y = (y) => padT + y * sy;
     const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="차단 구간 도식" font-family="sans-serif">`;
@@ -175,12 +176,31 @@
       if (it.k === 'sign') o += `<rect x="${X(it.s) - 3}" y="${Y(it.y) - 3}" width="6" height="6" fill="#1d5b88"/>`;
       else o += `<circle cx="${X(it.s)}" cy="${Y(it.y)}" r="${Math.max(1.4, Math.min(3.2, sx * 0.9))}" fill="#e8590c"/>`;
     });
-    const step = wM > 800 ? 200 : wM > 300 ? 50 : 20; const st0 = Math.ceil(from / step) * step;
-    for (let s = st0; s <= to; s += step) o += `<line x1="${X(s)}" x2="${X(s)}" y1="${H - padB + 1}" y2="${H - padB + 5}" stroke="#5a6775"/><text x="${X(s)}" y="${H - 3}" font-size="7" text-anchor="middle" fill="#5a6775">${s}m</text>`;
+    // 눈금: 글자끼리 겹치지 않게 칸 폭에 맞춰 간격을 고르고, 오른쪽 '진행방향' 글자 자리는 비운다.
+    const step = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((x) => x * sx >= 38) || 10000; const st0 = Math.ceil(from / step) * step;
+    const label = (s) => (step >= 1000 ? s / 1000 + 'km' : s + 'm');
+    for (let s = st0; s <= to; s += step) {
+      o += `<line x1="${X(s)}" x2="${X(s)}" y1="${H - padB + 1}" y2="${H - padB + 5}" stroke="#5a6775"/>`;
+      if (X(s) < W - 52 && X(s) > 10) o += `<text x="${X(s)}" y="${H - 3}" font-size="7" text-anchor="middle" fill="#5a6775">${label(s)}</text>`;
+    }
     o += `<text x="${W - 6}" y="${H - 3}" font-size="7" text-anchor="end" fill="#5a6775">→ 진행방향</text></svg>`;
     return o;
   }
 
-  const api = { compute, svg, pickUp, rowDesc, signPlan, guardPlan };
+  // 시작부 확대 범위: 주의구간 끝 20 m 앞부터 테이퍼·완충구간을 지나 작업구간 앞부분까지.
+  // 작업구간이 길면 전체를 한 칸에 넣을 때 그림이 납작해지므로, 시안 비교용 그림은 이 범위만 그린다.
+  function startView(r) {
+    const from = Math.max(0, r.C - 20);
+    if (r.total - from <= 400) return [from, r.total];
+    const to = Math.min(r.total, r.C + (r.T || 0) + (r.B || 0) + Math.max(80, 0.2 * ((r.T || 0) + (r.B || 0))));
+    return [from, to];
+  }
+  // 끝부분 확대 범위: 작업구간 끝 앞쪽부터 종결구간 끝까지.
+  function endView(r) {
+    const to = r.total, from = Math.max(0, to - (r.Tm || 0) - Math.max(80, 0.2 * (r.Tm || 0)));
+    return [from, to];
+  }
+
+  const api = { compute, svg, startView, endView, pickUp, rowDesc, signPlan, guardPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RB = api;
 })(typeof self !== 'undefined' ? self : this);

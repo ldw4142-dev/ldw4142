@@ -324,7 +324,7 @@
         h('div', { class: 'ph' }, h('span', { class: 'no', text: String(i + 1) }), h('div', { class: 'pt' }, h('h3', { text: title }), h('div', { class: 'small muted', text: sub })),
           i === 0 ? h('span', { class: 'badge', text: '추천' }) : null, cur ? h('span', { class: 'badge cur', text: '지금 쓰는 시안' }) : null));
       if (!r.ok) { card.append(h('div', { class: 'verdict warn', text: '계산할 수 없음: ' + r.missing.join(', ') })); grid.append(card); return; }
-      if (r.geom && r.items.length) { const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 360, 120); card.append(fg); }
+      if (r.geom && r.items.length) { const sv = RB.startView(r); const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, ...sv, 360, 130); card.append(fg); if (sv[1] < r.total) card.append(h('div', { class: 'small muted', text: `막기 시작하는 앞부분만 그렸습니다. 작업구간 전체 ${f(r.W)} m는 ③에서 볼 수 있습니다.` })); }
       const nums = [['전체 길이', f(r.total), 'm']];
       if (r.counts.cone !== null) nums.push(['콘', f(r.counts.cone), '개']);
       nums.push(['주의표지', f(r.counts.sign), '개']);
@@ -524,8 +524,10 @@
     }
     if (r.geom && r.items.length) {
       const f1 = h('div', { class: 'fig' }); f1.innerHTML = RB.svg(r, 0, r.total, 640, 150);
-      const f2 = h('div', { class: 'fig' }); f2.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 640, 190);
-      box.append(h('h3', { text: '전체 도식 (위에서 본 모습, 주황 점=콘, 파랑=표지판)' }), f1, h('h3', { text: '완화구간~종결구간 상세' }), f2);
+      const sv = RB.startView(r), cut = sv[1] < r.total;
+      const f2 = h('div', { class: 'fig' }); f2.innerHTML = RB.svg(r, ...sv, 640, 190);
+      box.append(h('h3', { text: '전체 도식 (위에서 본 모습, 주황 점=콘, 파랑=표지판)' }), f1, h('h3', { text: cut ? '시작부 상세 (완화구간~작업구간 앞부분)' : '완화구간~종결구간 상세' }), f2);
+      if (cut) { const f3 = h('div', { class: 'fig' }); f3.innerHTML = RB.svg(r, ...RB.endView(r), 640, 190); box.append(h('h3', { text: '끝부분 상세 (작업구간 끝~종결구간)' }), f3); }
     }
     (r.notes || []).forEach((n) => box.append(h('div', { class: 'verdict warn', text: n })));
     const msgs = [...(r.assumptions || [])];
@@ -610,7 +612,7 @@
       sec.append(kv([['콘', r.counts.cone === null ? '계산하지 않음(전면 차단)' : `${f(r.counts.cone)} EA (완화 ${r.counts.coneTaper}, 완충·작업 ${r.counts.coneWork}, 종결 ${r.counts.coneTerm})`], ['주의표지', `${r.counts.sign} EA (완화구간 시점 전방 ${r.signPlan.list.map((x) => x.d + ' m').join(', ')}, ${r.signPlan.basis})`], ['규제표지', `${r.counts.reg} EA (${r.signPlan.reg.text})`],
         ...(r.guard ? [['공사 구분', r.guard.type === 'short' ? '단시간 공사' : '이동 공사'], ['작업보호자동차', `${r.guard.protect} (${r.guard.basis})`], ['충돌 안전거리', `${r.guard.crash} m 이상 (${r.guard.crashBasis})`]] : []),
         ['유도차량·신호수·야간 시설', '기준 확인 필요(계산하지 않음)']]));
-      if (r.geom && r.items.length) { const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, 0, r.total, 700, 150); const fg2 = h('div', { class: 'fig' }); fg2.innerHTML = RB.svg(r, Math.max(0, r.C - 20), r.total, 700, 200); sec.append(fg, fg2); }
+      if (r.geom && r.items.length) { const fg = h('div', { class: 'fig' }); fg.innerHTML = RB.svg(r, 0, r.total, 700, 150); const sv = RB.startView(r); const fg2 = h('div', { class: 'fig' }); fg2.innerHTML = RB.svg(r, ...sv, 700, 200); sec.append(fg, fg2); if (sv[1] < r.total) { const fg3 = h('div', { class: 'fig' }); fg3.innerHTML = RB.svg(r, ...RB.endView(r), 700, 200); sec.append(fg3); } }
       R.append(sec);
       const msgs = [...(r.notes || []), ...(r.assumptions || []), ...(r.missing || []).map((m) => '빠진 값: ' + m)];
       if (msgs.length) R.append(h('div', { class: 'box rsec' }, h('b', { text: '가정·유의 사항' }), h('ul', null, msgs.map((m) => h('li', { text: m })))));
