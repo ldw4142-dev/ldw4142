@@ -22,13 +22,18 @@ with sync_playwright() as p:
     for n in ("현장 어플", "과업 관리", "단계 수행 가이드", "도로차단계획", "드론 촬영", "GPS 측량", "보고서 구성 · 원본 자료"):
         assert pg.locator(f'a.ltile:has-text("{n}")').count() == 1, n
     pg.screenshot(path="/tmp/home.png")
+    pg.fill("#searchTools", "gps")
+    assert pg.locator(".ltile:visible").count() == 1 and "GPS" in pg.inner_text(".ltile:visible")
+    pg.click("#fieldMode")
+    assert pg.locator(".ltile:visible").count() == 6 and not pg.is_visible('.ltile[href="job/"]')
+    pg.click("#fieldMode")
     pg.set_viewport_size({"width": 1280, "height": 900}); pg.screenshot(path="/tmp/home-pc.png"); pg.set_viewport_size({"width": 390, "height": 844})
     for n in ("정기안전점검", "정밀안전점검", "정밀안전진단"):
         assert pg.locator(f'a.kind-tab:has-text("{n}")').count() == 1, n
     # 정기안전점검 업무 화면 -> 현장 손상기록 -> 정기안전점검 프로그램
     pg.click('a.kind-tab:has-text("정기안전점검")'); pg.wait_for_selector(".prog")
     assert "/task/" in pg.url and pg.inner_text("h1") == "정기안전점검"
-    assert pg.locator(".grp").count() == 3 and pg.locator(".card").count() == 5
+    assert pg.locator(".grp.wide").count() == 1 and pg.locator(".grp:not(.wide)").count() == 3 and pg.locator(".card").count() == 5
     assert "재료시험 기준이 없음" in pg.inner_text("body")
     assert pg.locator('a.prog[href="../report/?kind=periodic"]').count() == 1
     assert "완료한 달의 마지막 날" in pg.inner_text(".tright")
@@ -63,6 +68,14 @@ with sync_playwright() as p:
     pg.goto(base + "/drone/"); pg.wait_for_selector("input")
     vals = pg.evaluate("[...document.querySelectorAll('input')].map(i => i.value)")
     assert "시험현장" in vals and "시험교" in vals and "2026-12-20" in vals, vals
+    pg.goto(base + "/")
+    pg.wait_for_selector(".ltile")
+    pg.evaluate("JOBS.save({jobs:[{...JOBS.blank(), id:'j1', name:'시험교'}], active:''})")
+    pg.reload()
+    pg.select_option("#site select", "j1")
+    assert pg.get_attribute("#tools a:first-child", "href") == "field/?job=j1"
+    assert "시험교" in pg.inner_text(".jchip.on")
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
     b.close()
 assert not errs, errs
 print("작업대 e2e 통과")

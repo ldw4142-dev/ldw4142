@@ -8,12 +8,17 @@
 </head>
 <body class="home">
 <header class="hbar"><div class="hin"><h1 class="ttl" id="title">안전진단 작업대</h1><span class="sub">(주)KG엔지니어링</span><span class="today" id="today"></span></div></header>
-<section id="site" class="site band" aria-label="오늘 현장"></section>
 <main class="launch">
+<section id="site" class="site band" aria-label="오늘 현장"></section>
+<section class="lsec" aria-labelledby="hJobs"><div class="gh"><h2 id="hJobs">진행 중 과업</h2><a class="more" href="job/">이 브라우저에 저장 · 백업 관리</a></div><div id="jobs" class="jchips"></div></section>
 <nav id="kinds" class="kinds" aria-label="업무"></nav>
-<section class="lsec" aria-labelledby="hTools"><h2 id="hTools">도구</h2><div id="tools" class="lgrid"></div></section>
+<section class="lsec" aria-labelledby="hTools"><div class="toolbar">
+  <h2 id="hTools">프로그램 도구함</h2>
+  <button type="button" id="fieldMode" aria-pressed="false">현장 모드</button>
+  <input id="searchTools" type="search" placeholder="프로그램 검색" aria-label="프로그램 검색">
+</div>
+<p id="noTools" role="status" hidden>일치하는 프로그램이 없습니다.</p><div id="tools" class="lgrid"></div></section>
 <section class="lsec" aria-labelledby="hMine"><h2 id="hMine">내 PC 자동화 <small>위치를 복사해 PC에서 실행합니다</small></h2><div id="mine" class="mgrid"></div></section>
-<section class="lsec" aria-labelledby="hJobs"><div class="gh"><h2 id="hJobs">진행 중 과업</h2><a class="more" href="job/">전체 보기 · 백업</a></div><div id="jobs" class="jchips"></div></section>
 <footer class="foot"><span id="updates"></span><span class="fr">과업·체크 기록은 이 기기에만 저장됩니다 · <a href="/api/logout">로그아웃</a></span></footer>
 </main>
 <script src="jobs.js"></script>
