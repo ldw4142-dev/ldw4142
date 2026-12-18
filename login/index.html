@@ -10,7 +10,7 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Goth
  background:linear-gradient(180deg,#0f1d33 0%,#16304f 55%,#1d4a6e 100%);display:flex;flex-direction:column;min-height:100%}
 .hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:40px 20px 0;position:relative;overflow:hidden}
 .hero svg{width:100%;max-width:520px;height:auto;display:block}
-.pill{font-size:12px;letter-spacing:.14em;color:#8fb4d9;border:1px solid #2f5379;border-radius:99px;padding:4px 12px;margin-bottom:14px}
+
 h1{margin:0 0 4px;font-size:26px;font-weight:700;letter-spacing:-.01em;text-align:center}
 .sub{margin:0 0 18px;color:#9db6d1;font-size:14px;text-align:center}
 .panel{background:#f4f7fb;color:#14233a;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
@@ -27,7 +27,6 @@ input:focus{border-color:#1d5b88;box-shadow:0 0 0 3px rgba(29,91,136,.18)}
 </style></head>
 <body>
 <div class="hero">
-  <span class="pill">KG ENGINEERING</span>
   <h1>안전진단 작업대</h1>
   <p class="sub">현장 기록부터 보고서까지, 관리자 전용</p>
   <svg viewBox="0 0 520 170" role="img" aria-label="교량 일러스트" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -52,7 +51,7 @@ input:focus{border-color:#1d5b88;box-shadow:0 0 0 3px rgba(29,91,136,.18)}
     <div><label for="pw">비밀번호</label><div class="field"><input id="pw" name="pw" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" aria-label="비밀번호 보기">보기</button></div></div>
     <input name="next" type="hidden" id="next">
     <button class="go">로그인</button>
-    <p class="foot">(주)KG엔지니어링 · 관리자 전용</p>
+    <p class="foot">관리자 전용</p>
   </form>
 </div>
 <script>

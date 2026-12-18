@@ -211,5 +211,23 @@
     const imL = el('label', 'btn sec'); imL.append(document.createTextNode('불러오기')); const im = el('input'); im.type = 'file'; im.accept = '.json,application/json'; im.hidden = true; imL.append(im);
     im.onchange = async () => { const fl = im.files[0]; if (!fl) return; try { const res = J.importText(await fl.text(), db); J.save(db); alert(`새로 ${res.added}개, 덮어쓴 것 ${res.updated}개를 불러왔습니다.`); location.reload(); } catch (e) { alert('불러오지 못했습니다: ' + e.message); } };
     r.append(ex, csv, imL); bk.append(r); main.append(bk);
+
+    const clear = el('button', 'sec', '이 브라우저의 과업 기록 전체 삭제');
+    clear.type = 'button';
+    clear.onclick = () => {
+      if (!confirm('진행 중·완료 과업과 체크 기록, 메모, 오늘 현장 정보를 모두 삭제합니다. 되돌릴 수 없습니다. 다른 작업대 탭을 먼저 닫아 주세요. 삭제할까요?')) return;
+      try {
+        localStorage.removeItem('site.v1');
+        localStorage.removeItem(J.KEY);
+      } catch {
+        alert('삭제를 마치지 못했습니다. 브라우저 저장소 권한을 확인하세요.');
+        return;
+      }
+      location.reload();
+    };
+    const cleanup = el('section', 'card');
+    cleanup.append(el('h2', '', '과업 기록 삭제'),
+      el('p', 'muted', '현장 사진, 개별 도구 자료, 내려받은 백업은 유지됩니다.'), clear);
+    main.append(cleanup);
   }
 })();

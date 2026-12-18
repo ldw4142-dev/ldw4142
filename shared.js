@@ -80,7 +80,7 @@ window.WB = (function () {
 
   // 왼쪽 메뉴: 홈 / 업무 3개 / 공통 도구. base는 이 페이지에서 홈까지 가는 상대 경로('' 또는 '../')
   const buildNav = (nav, cfg, base, cur) => {
-    nav.append(el('div', 'brand ttl', cfg.title || ''), el('div', 'brandsub', '(주)KG엔지니어링'));
+    nav.append(el('div', 'brand ttl', cfg.title || ''));
     const a = (href, text, ic, on) => { const x = el('a', on ? 'cur' : ''); x.href = href; if (ic) x.append(icon(ic, 20)); x.append(document.createTextNode(text)); return x; };
     nav.append(a(base || './', '홈', null, cur === 'home'));
     nav.append(a(base + 'job/', '과업 관리', 'doc', cur === 'jobs'));
