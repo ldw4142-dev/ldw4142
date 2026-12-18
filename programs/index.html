@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부서 프로그램 관리</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#18314c;font:15px/1.6 system-ui,sans-serif;word-break:keep-all}
+main{max-width:940px;margin:auto;padding:24px 16px}header{background:#122d48;padding:16px;color:white}
+header a{color:white;text-decoration:none}h1,h2{margin:0;font-size:23px}h2{font-size:19px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+article,details,dialog{border:1px solid #d9e3eb;background:white;border-radius:16px;margin:14px 0;padding:18px;overflow-wrap:anywhere}
+summary{font-weight:bold;cursor:pointer}p,small{color:#536980}button,input,textarea,.btn{font:inherit;color:inherit;border:1px solid #ccd9e5;padding:9px 13px;background:white;border-radius:10px;max-width:100%}
+button,.btn{cursor:pointer;text-decoration:none}button:hover,.btn:hover{filter:brightness(.94)}
+.primary,[aria-pressed=true]{background:#086558;color:white;border-color:#086558}
+dialog{width:min(480px,94%);margin:auto;color:inherit}dialog::backdrop{background:#13284188}
+input,textarea{width:100%}textarea{min-height:100px}label{display:block;margin:12px 0}
+#message{color:#935414}article details{margin-bottom:0;background:#f6f9fc;padding:12px}
+li{margin:6px 0}pre{white-space:pre-wrap;font:inherit}
+</style>
+<header><a href="../">← 개인 작업대</a></header>
+<main>
+<div class="row between"><h1>부서 프로그램 관리</h1><button class="primary" id="add" disabled>＋ 프로그램 등록</button></div>
+<p>이 브라우저에만 저장됩니다. 사이트 데이터를 지우면 원본 사본과 이력도 사라지므로 원본을 별도로 보관하세요.</p>
+<div class="row"><button id="active" aria-pressed="true">사용 중</button><button id="archive" aria-pressed="false">보관함</button></div>
+<p role="status" id="message"></p><div id="cards"></div>
+<details><summary>누가 어떤 일을 하나요?</summary>
+<ol><li>기획관리팀 · 동완 님이 프로그램과 업무를 선택합니다.</li>
+<li>프로그램 운영팀 · 웹 도구는 직접 열고, PC용은 내려받아 사용합니다. 로컬 Codex에 별도로 실행 지원을 요청할 수 있습니다.</li>
+<li>데이터 검토팀 · Claude Cowork가 원본과 결과의 누락·오기입을 대조합니다.</li>
+<li>보고서 검토팀 · ChatGPT가 계산 근거와 보고서 일관성을 검토합니다.</li>
+<li>기술기준 관리팀 · 적용 기준과 출처를 확인하고 담당 기술자가 최종 판단합니다.</li>
+<li>홈페이지 개발팀 · 클라우드 Codex와 Duet이 등록·검토 화면을 관리합니다.</li></ol>
+개발과 수정은 작업대 밖에서 원개발자가 맡습니다. 개인 GPT나 Claude Code로 만든 프로그램도 같은 방식으로 등록합니다. 개선 요청은 내려받아 직접 전달하세요. 자동 실행·전송 및 AI API 연결은 없습니다.</details>
+</main>
+<dialog id="editor"><form id="form">
+<h2 id="title"></h2>
+<label>프로그램명<input name="title" required maxlength="100"></label>
+<label>개발 담당자<input name="owner" maxlength="80"></label>
+<label>버전<input name="version" maxlength="40" placeholder="예: 1.0"></label>
+<label>웹 실행 주소<input name="url" type="url" placeholder="https://"></label>
+<label>PC용 원본 파일 또는 교체본<input name="file" type="file"></label>
+<small id="current"></small>
+<label id="remove"><input style="width:auto" type="checkbox" name="detach"> 현재 파일 연결 해제</label>
+<p>웹 주소와 파일 중 하나 이상 등록하세요. 교체하면 이전 파일 사본은 삭제되고 버전 이력은 남습니다.</p>
+<div class="row"><button class="primary">저장</button><button type="button" onclick="this.closest('dialog').close()">취소</button></div>
+</form></dialog>
+<script src="app.js"></script></html>
